@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Briefcase, CalendarDots, CaretRight, Gear, GraduationCap, Heartbeat, PlayCircle, SignOut } from '@phosphor-icons/react'
+import { Briefcase, CalendarDots, CaretRight, Gear, GraduationCap, PlayCircle, SignOut } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { signOut } from '../lib/api'
 import { roleLine } from '../lib/people'
@@ -11,10 +11,7 @@ export function More() {
   const role = useDb((db) => roleLine(user, db))
   const admin = user.role === 'admin'
 
-  const items: { to: string; label: string; sub: string; icon: Icon }[] = user.role === 'client' ? [
-    { to: `/clients/${user.clientId}/care-plan`, label: 'Care plan', sub: 'Health, diet and what visits include', icon: Heartbeat },
-    { to: '/profile', label: 'Profile and settings', sub: 'Account and appearance', icon: Gear },
-  ] : [
+  const items: { to: string; label: string; sub: string; icon: Icon }[] = [
     { to: '/calendars', label: 'Client calendars', sub: 'Every visit for one client, by month', icon: CalendarDots },
     ...(admin
       ? [{ to: '/training', label: 'Training', sub: 'Courses caregivers take', icon: GraduationCap }]

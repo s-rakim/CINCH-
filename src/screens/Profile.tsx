@@ -57,12 +57,10 @@ export function Profile() {
             <dt>Phone</dt>
             <dd className="num">{user.phone}</dd>
           </div>
-          {user.role !== 'client' && (
-            <div>
-              <dt>{locations.length === 1 ? 'Office' : 'Offices'}</dt>
-              <dd>{locations.join(', ')}</dd>
-            </div>
-          )}
+          <div>
+            <dt>{locations.length === 1 ? 'Office' : 'Offices'}</dt>
+            <dd>{locations.join(', ')}</dd>
+          </div>
         </dl>
 
         <Section title="Data">

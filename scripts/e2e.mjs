@@ -35,7 +35,6 @@ try {
   await step('signs in and sees the tutorial', async () => {
     await page.goto(BASE)
     await page.getByLabel('Email', { exact: true }).fill('maya@wellbeing.test')
-    await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByLabel('Password', { exact: true }).fill('demo1234')
     await page.getByRole('button', { name: 'Sign in' }).click()
     await page.getByRole('button', { name: 'Skip' }).click()
@@ -103,7 +102,8 @@ try {
   await step('signs in as the office admin', async () => {
     await page.goto(`${BASE}/#/profile`)
     await page.getByRole('button', { name: 'Sign out' }).last().click()
-    await page.getByRole('button', { name: 'Office admin' }).click()
+    await page.getByLabel('Email', { exact: true }).fill('admin@wellbeing.test')
+    await page.getByLabel('Password', { exact: true }).fill('demo1234')
     await page.getByRole('button', { name: 'Sign in' }).click()
     await page.getByRole('button', { name: 'Skip' }).click()
     await page.getByRole('heading', { name: 'Schedule' }).waitFor()

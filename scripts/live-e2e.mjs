@@ -1,12 +1,12 @@
 /**
- * Three people, three phones, one server.
+ * Two people, two phones, one server.
  *
  *   docker compose up -d
  *   node scripts/live-e2e.mjs http://localhost:8080
  *
- * Signs in a caregiver, the office and a family member at once and checks
- * that what the caregiver does shows up on the other two screens without a
- * reload. Run it against a freshly seeded server.
+ * Signs in a caregiver and the office on the same sign-in screen, checks the
+ * credentials decide where each lands, and that what one does shows up on
+ * the other's screen without a reload. Run it against a freshly seeded server.
  */
 import { chromium } from 'playwright'
 
@@ -27,7 +27,7 @@ async function step(name, fn) {
 const browser = await chromium.launch()
 const errors = []
 
-async function phone(label) {
+async function phone(label, email) {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: shots ? 2 : 1,
@@ -38,46 +38,38 @@ async function phone(label) {
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`))
   page.on('console', (m) => m.type() === 'error' && errors.push(`${label}: ${m.text()}`))
   await page.goto(BASE + '/')
-  await page.getByRole('button', { name: label, exact: true }).click()
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Password', { exact: true }).fill('demo1234')
   await page.getByRole('button', { name: 'Sign in' }).click()
   return page
 }
 
 console.log(`Live check against ${BASE}`)
-const [care, office, family] = await Promise.all([phone('Caregiver'), phone('Office admin'), phone('Family')])
+const [care, office] = await Promise.all([phone('caregiver', 'maya@wellbeing.test'), phone('office', 'admin@wellbeing.test')])
 
-await step('everyone signs in to the same server', async () => {
+await step('one sign-in screen, and the credentials pick the role', async () => {
   await care.getByRole('button', { name: 'Skip' }).click()
   await office.getByRole('button', { name: 'Skip' }).click()
-  await care.getByRole('heading', { name: 'Schedule' }).waitFor()
-  await family.getByRole('heading', { name: 'Eleanor’s visits' }).waitFor()
-  await family.getByText('comes next').waitFor()
+  await care.getByRole('link', { name: 'Training' }).waitFor()
+  await office.getByRole('link', { name: 'Time off' }).waitFor()
 })
 
-await step('the family sees the caregiver arrive, live', async () => {
+await step('a wrong password is refused on the same screen', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await ctx.newPage()
+  await p.goto(BASE + '/')
+  await p.getByLabel('Email', { exact: true }).fill('maya@wellbeing.test')
+  await p.getByLabel('Password', { exact: true }).fill('wrong-password')
+  await p.getByRole('button', { name: 'Sign in' }).click()
+  await p.getByText('That email and password don’t match').waitFor()
+  await ctx.close()
+})
+
+await step('the office sees a clock-in live', async () => {
   await care.locator('.focus').getByRole('button', { name: 'Clock in' }).click()
   await care.locator('dialog[open]').getByRole('button', { name: 'Clock in now' }).click()
-  await family.getByText('Maya is with Eleanor now').waitFor({ timeout: 8000 })
-  await family.locator('.toast', { hasText: 'arrived for Eleanor’s visit' }).waitFor({ timeout: 8000 })
-})
-
-await step('the office hears about it too', async () => {
   await office.locator('.toast', { hasText: 'Maya Okafor clocked in with Eleanor Pruitt' }).waitFor({ timeout: 8000 })
-})
-
-await step('task progress streams to the family', async () => {
-  await care.locator('.focus .visit').click()
-  await care.locator('button.row.task').first().click()
-  await care.getByRole('button', { name: 'Save task' }).click()
-  await family.getByText('1 of 5 tasks done').waitFor({ timeout: 8000 })
-  if (shots) await family.screenshot({ path: `${shots}/family-live.png` })
-})
-
-await step('the family can open the visit and see the arrival stamp', async () => {
-  await family.locator('.now-card').click()
-  await family.getByText('Arrived', { exact: true }).waitFor()
-  await family.getByText('What got done').waitFor()
-  if (shots) await family.screenshot({ path: `${shots}/family-visit.png` })
+  if (shots) await office.screenshot({ path: `${shots}/office-live.png` })
 })
 
 await step('the office posts an open shift and the caregiver gets it at once', async () => {

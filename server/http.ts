@@ -13,7 +13,6 @@ import type { Hub } from './live.ts'
 import { scopeFor } from './scope.ts'
 import type { Agency } from './state.ts'
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_BODY = 6 * 1024 * 1024
 
 const TYPES: Record<string, string> = {
@@ -119,22 +118,12 @@ export function createHandler(agency: Agency, store: Store, hub: Hub) {
       return json(res, 200, { ok: true, name: 'Wellbeing Assistance and Care', agency: agency.db.agency.name, demo: config.demo, live: hub.size })
     }
 
-    if (route === 'POST /api/auth/check') {
-      if (!checkLimit.allow(ip(req))) throw new ApiError('Too many tries. Wait a minute and try again.', undefined, 429)
-      const { email } = await body(req)
-      const e = String(email ?? '').trim().toLowerCase()
-      if (!EMAIL.test(e)) throw new ApiError('Enter an email like name@agency.com.', 'email')
-      const user = agency.userByEmail(e)
-      if (!user) throw new ApiError('No account uses that email. Check the spelling or ask your office to invite you.', 'email', 404)
-      return json(res, 200, { firstName: user.firstName })
-    }
-
     if (route === 'POST /api/auth/login') {
       if (!loginLimit.allow(ip(req))) throw new ApiError('Too many tries. Wait a minute and try again.', undefined, 429)
       const { email, password, remember } = await body(req)
       const user = agency.userByEmail(String(email ?? '').trim().toLowerCase())
       const ok = await verifyPassword(String(password ?? ''), (user && agency.hashes.get(user.id)) || DUMMY_HASH)
-      if (!user || !ok) throw new ApiError('That password doesn’t match. Try again or reset it.', 'password', 401)
+      if (!user || !ok) throw new ApiError('That email and password don’t match. Try again or reset your password.', 'password', 401)
       const token = newToken()
       await store.createSession(tokenHash(token), user.id, remember === false ? 1 : config.sessionDays)
       return json(res, 200, { token, user: scopeFor(user, agency.db).users.find((u) => u.id === user.id), db: scopeFor(user, agency.db), rev: agency.rev })

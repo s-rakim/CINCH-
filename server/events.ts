@@ -19,7 +19,6 @@ export interface Outgoing {
 }
 
 const admins = (db: Db) => db.users.filter((u) => u.role === 'admin').map((u) => u.id)
-const family = (db: Db, clientId: string) => db.users.filter((u) => u.role === 'client' && u.clientId === clientId).map((u) => u.id)
 
 export function eventsFor(name: string, args: Record<string, unknown>, before: Db, after: Db, actor: User, result: unknown): Outgoing[] {
   const out: Outgoing[] = []
@@ -33,7 +32,7 @@ export function eventsFor(name: string, args: Record<string, unknown>, before: D
     case 'clockIn':
     case 'clockOut': {
       const s = shift(after, args.id)
-      if (s) send([...admins(after), ...family(after, s.clientId)], { kind: name, shiftId: s.id })
+      if (s) send(admins(after), { kind: name, shiftId: s.id })
       break
     }
     case 'requestOpenShift':
@@ -45,10 +44,7 @@ export function eventsFor(name: string, args: Record<string, unknown>, before: D
     }
     case 'assignShift': {
       const s = shift(after, args.id)
-      if (s) {
-        send([s.caregiverId], { kind: 'assigned', shiftId: s.id })
-        send(family(after, s.clientId), { kind: 'assigned', shiftId: s.id })
-      }
+      if (s) send([s.caregiverId], { kind: 'assigned', shiftId: s.id })
       break
     }
     case 'saveShift': {
@@ -70,7 +66,7 @@ export function eventsFor(name: string, args: Record<string, unknown>, before: D
     case 'setShiftStatus': {
       const s = shift(after, args.id)
       const was = shift(before, args.id)
-      if (s && String(args.status).startsWith('cancelled')) send([was?.caregiverId, ...family(after, s.clientId)], { kind: 'shiftCancelled', shiftId: s.id })
+      if (s && String(args.status).startsWith('cancelled')) send([was?.caregiverId], { kind: 'shiftCancelled', shiftId: s.id })
       break
     }
     case 'requestTimeOff':

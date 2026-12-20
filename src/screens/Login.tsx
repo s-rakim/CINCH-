@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import { CloudCheck, CloudSlash, DeviceMobile, Eye, EyeSlash } from '@phosphor-icons/react'
-import { ApiError, checkEmail, requestPasswordReset, signIn } from '../lib/api'
+import { ApiError, requestPasswordReset, signIn } from '../lib/api'
 import { hostOf, SERVER } from '../lib/config'
 import { health } from '../lib/remote'
 import { DEMO_PASSWORD } from '../lib/seed'
@@ -10,14 +10,7 @@ import { Button, FieldError, Sheet } from '../components/ui'
 import { LogoMark } from '../components/Logo'
 import { ServerSheet } from '../components/ServerSheet'
 
-const DEMO_ACCOUNTS = [
-  { email: 'maya@wellbeing.test', firstName: 'Maya', label: 'Caregiver' },
-  { email: 'admin@wellbeing.test', firstName: 'Jordan', label: 'Office admin' },
-  { email: 'carol@wellbeing.test', firstName: 'Carol', label: 'Family' },
-]
-
 export function Login() {
-  const [step, setStep] = useState<'email' | 'password'>('email')
   const [email, setEmail] = useState(() => {
     try {
       return localStorage.getItem('wellbeing.lastEmail') ?? ''
@@ -26,11 +19,10 @@ export function Login() {
     }
   })
   const [password, setPassword] = useState('')
-  const [firstName, setFirstName] = useState('')
   const [remember, setRemember] = useState(true)
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ message: string; field?: string } | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
   const [resetSent, setResetSent] = useState<string | null>(null)
   const pwRef = useRef<HTMLInputElement>(null)
@@ -56,24 +48,7 @@ export function Login() {
     }
   }, [])
 
-  async function submitEmail(e: FormEvent) {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      const r = await checkEmail(email)
-      setFirstName(r.firstName)
-      setStep('password')
-      requestAnimationFrame(() => pwRef.current?.focus())
-    } catch (err) {
-      setError((err as ApiError).message)
-      emailRef.current?.focus()
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function submitPassword(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError(null)
@@ -87,18 +62,12 @@ export function Login() {
       navigate('/', { replace: true })
       await signIn(email, password, remember)
     } catch (err) {
-      setError((err as ApiError).message)
-      pwRef.current?.select()
+      const er = err as ApiError
+      setError({ message: er.message, field: er.field })
+      if (er.field === 'email') emailRef.current?.focus()
+      else pwRef.current?.select()
       setBusy(false)
     }
-  }
-
-  function fillDemo(account: (typeof DEMO_ACCOUNTS)[number]) {
-    setEmail(account.email)
-    setPassword(DEMO_PASSWORD)
-    setFirstName(account.firstName)
-    setError(null)
-    setStep('password')
   }
 
   return (
@@ -112,101 +81,70 @@ export function Login() {
       </div>
       <h1 className="login-title">Sign in</h1>
 
-      {step === 'email' ? (
-        <form className="login-form" onSubmit={submitEmail} noValidate>
-          <p className="login-lede">Use the email your agency has on file.</p>
-          <div className="field">
-            <label className="label" htmlFor="email">
-              Email
-            </label>
-            <input
-              ref={emailRef}
-              id="email"
-              className="input"
-              type="email"
-              inputMode="email"
-              autoComplete="username"
-              spellCheck={false}
-              placeholder="name@agency.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={!!error}
-              aria-describedby={error ? errId : undefined}
-            />
-            <FieldError id={errId}>{error}</FieldError>
-          </div>
-          <Button type="submit" size="lg" block loading={busy}>
-            Continue
-          </Button>
-        </form>
-      ) : (
-        <form className="login-form" onSubmit={submitPassword} noValidate>
-          <div className="login-account">
-            <span className="login-account-text">
-              <span className="row-title">{firstName}</span>
-              <span className="row-sub">{email.trim().toLowerCase()}</span>
-            </span>
-            <Button
-              variant="text"
-              size="sm"
-              onClick={() => {
-                setStep('email')
-                setPassword('')
-                setError(null)
-              }}
-            >
-              Change
-            </Button>
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="password">
-              Password
-            </label>
-            <div className="affix">
-              <input
-                ref={pwRef}
-                id="password"
-                className="input"
-                type={show ? 'text' : 'password'}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                aria-invalid={!!error}
-                aria-describedby={error ? errId : undefined}
-              />
-              <button type="button" className="affix-end" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
-                {show ? <EyeSlash size={22} /> : <Eye size={22} />}
-              </button>
-            </div>
-            <FieldError id={errId}>{error}</FieldError>
-          </div>
-          <label className="check-row is-bare">
-            <input type="checkbox" className="check" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            <span>Keep me signed in on this phone</span>
+      <form className="login-form" onSubmit={submit} noValidate>
+        <p className="login-lede">Use the email and password your agency gave you. Caregivers and office staff sign in here.</p>
+        <div className="field">
+          <label className="label" htmlFor="email">
+            Email
           </label>
-          <Button type="submit" size="lg" block loading={busy}>
-            Sign in
-          </Button>
-          <Button variant="text" block onClick={() => setResetOpen(true)}>
-            Forgot password?
-          </Button>
-        </form>
-      )}
+          <input
+            ref={emailRef}
+            id="email"
+            className="input"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            spellCheck={false}
+            placeholder="name@agency.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={error?.field === 'email'}
+            aria-describedby={error?.field === 'email' ? errId : undefined}
+          />
+          {error?.field === 'email' && <FieldError id={errId}>{error.message}</FieldError>}
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="password">
+            Password
+          </label>
+          <div className="affix">
+            <input
+              ref={pwRef}
+              id="password"
+              className="input"
+              type={show ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={!!error && error.field !== 'email'}
+              aria-describedby={error && error.field !== 'email' ? errId : undefined}
+            />
+            <button type="button" className="affix-end" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
+              {show ? <EyeSlash size={22} /> : <Eye size={22} />}
+            </button>
+          </div>
+          {error && error.field !== 'email' && <FieldError id={errId}>{error.message}</FieldError>}
+        </div>
+        <label className="check-row is-bare">
+          <input type="checkbox" className="check" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          <span>Keep me signed in on this phone</span>
+        </label>
+        <Button type="submit" size="lg" block loading={busy}>
+          Sign in
+        </Button>
+        <Button variant="text" block onClick={() => setResetOpen(true)}>
+          Forgot password?
+        </Button>
+      </form>
 
       <div className="login-foot">
         {demo && (
           <section className="demo" aria-labelledby="demo-h">
             <h2 id="demo-h">Just looking around?</h2>
             <p>
-              Sign in to an account with sample data. The password for each is <span className="num">{DEMO_PASSWORD}</span>.
+              Sign in as a caregiver with <span className="num">maya@wellbeing.test</span>, or as the office with{' '}
+              <span className="num">admin@wellbeing.test</span>. The password for both is <span className="num">{DEMO_PASSWORD}</span>.
             </p>
-            <div className="demo-actions">
-              {DEMO_ACCOUNTS.map((a) => (
-                <Button key={a.email} variant="secondary" onClick={() => fillDemo(a)}>
-                  {a.label}
-                </Button>
-              ))}
-            </div>
           </section>
         )}
 
@@ -251,7 +189,7 @@ export function Login() {
                   const r = await requestPasswordReset(email)
                   setResetSent(r.sentTo)
                 } catch (err) {
-                  setError((err as ApiError).message)
+                  setError({ message: (err as ApiError).message })
                   setResetOpen(false)
                 } finally {
                   setBusy(false)

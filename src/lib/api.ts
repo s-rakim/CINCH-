@@ -37,21 +37,13 @@ async function run<N extends ActionName>(name: N, args: ActionArgs<N>): Promise<
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export async function checkEmail(email: string) {
-  const e = email.trim().toLowerCase()
-  if (!EMAIL.test(e)) throw new ApiError('Enter an email like name@agency.com.', 'email')
-  if (SERVER) return remote.checkEmail(e)
-  await wait()
-  const user = getDb().users.find((u) => u.email === e)
-  if (!user) throw new ApiError('No account uses that email. Check the spelling or ask your office to invite you.', 'email')
-  return { firstName: user.firstName }
-}
-
 export async function signIn(email: string, password: string, remember: boolean) {
+  if (!EMAIL.test(email.trim().toLowerCase())) throw new ApiError('Enter an email like name@agency.com.', 'email')
+  if (!password) throw new ApiError('Enter your password.', 'password')
   if (SERVER) return remote.signIn(email.trim().toLowerCase(), password, remember)
   await wait()
   const user = getDb().users.find((u) => u.email === email.trim().toLowerCase())
-  if (!user || user.password !== password) throw new ApiError('That password doesn’t match. Try again or reset it.', 'password')
+  if (!user || user.password !== password) throw new ApiError('That email and password don’t match. Try again or reset your password.', 'password')
   setSession(user.id, remember)
   return user
 }

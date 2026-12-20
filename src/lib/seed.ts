@@ -17,7 +17,6 @@ const users: User[] = [
   { id: 'u_priya', email: 'priya@wellbeing.test', password: DEMO_PASSWORD, firstName: 'Priya', lastName: 'Raman', role: 'caregiver', phone: '(614) 555-0119', locationIds: ['l_river'] },
   { id: 'u_tomas', email: 'tomas@wellbeing.test', password: DEMO_PASSWORD, firstName: 'Tomás', lastName: 'Lindgren-Abernathy', role: 'caregiver', phone: '(614) 555-0163', locationIds: ['l_river'] },
   { id: 'u_jordan', email: 'admin@wellbeing.test', password: DEMO_PASSWORD, firstName: 'Jordan', lastName: 'Ellis', role: 'admin', phone: '(614) 555-0100', locationIds: ['l_north', 'l_river'] },
-  { id: 'u_carol', email: 'carol@wellbeing.test', password: DEMO_PASSWORD, firstName: 'Carol', lastName: 'Pruitt', role: 'client', phone: '(614) 555-0188', locationIds: ['l_north'], clientId: 'c_eleanor', relation: 'Daughter' },
 ]
 
 const T = (name: string, category: TaskCategory) => ({ name, category })

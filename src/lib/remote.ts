@@ -158,10 +158,6 @@ function take(db: Db, r: number) {
 
 // ── auth ────────────────────────────────────────────────────────────────
 
-export function checkEmail(email: string) {
-  return request<{ firstName: string }>('/api/auth/check', { email })
-}
-
 export async function signIn(email: string, password: string, remember: boolean): Promise<User> {
   const out = await request<{ token: string; user: User; db: Db; rev: number }>('/api/auth/login', { email, password, remember })
   token = out.token

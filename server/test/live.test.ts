@@ -3,9 +3,9 @@
  *
  *   DATABASE_URL=postgres://… node test/live.test.ts
  *
- * Wipes that database, starts the server, signs in a caregiver, the office
- * and a client's family member at once, and checks that each change reaches
- * the right people, and only them, as it happens.
+ * Wipes that database, starts the server, signs in two caregivers and the
+ * office at once, and checks that each change reaches the right people,
+ * and only them, as it happens.
  */
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
@@ -127,10 +127,10 @@ const punch = (distanceFt: number | null, reason = '') => ({ at: '2001-01-01T00:
 describe('live backend', () => {
   let maya: Awaited<ReturnType<typeof login>>
   let office: Awaited<ReturnType<typeof login>>
-  let carol: Awaited<ReturnType<typeof login>>
+  let luis: Awaited<ReturnType<typeof login>>
   let mayaPhone: Phone
   let officePhone: Phone
-  let carolPhone: Phone
+  let luisPhone: Phone
   let visit: Shift
 
   before(async () => {
@@ -142,7 +142,7 @@ describe('live backend', () => {
   })
 
   after(async () => {
-    for (const p of [mayaPhone, officePhone, carolPhone]) p?.ws.close()
+    for (const p of [mayaPhone, officePhone, luisPhone]) p?.ws.close()
     await stopServer()
   })
 
@@ -158,14 +158,12 @@ describe('live backend', () => {
   })
 
   it('gives each role only what it should see', async () => {
-    ;[maya, office, carol] = await Promise.all([login('maya@wellbeing.test'), login('admin@wellbeing.test'), login('carol@wellbeing.test')])
+    ;[maya, office, luis] = await Promise.all([login('maya@wellbeing.test'), login('admin@wellbeing.test'), login('luis@wellbeing.test')])
+    assert.equal(maya.user.id, 'u_maya')
+    assert.equal(office.db.users.find((u) => u.id === office.user.id)!.role, 'admin', 'the credentials decide the role')
     assert.ok(office.db.users.every((u) => u.password === ''), 'no passwords leave the server')
     assert.equal(office.db.clients.length, 6)
-    assert.equal(carol.db.clients.length, 1)
-    assert.equal(carol.db.clients[0].id, 'c_eleanor')
-    assert.ok(carol.db.shifts.every((s) => s.clientId === 'c_eleanor' && s.payRate === 0 && s.billRate === 0))
-    assert.deepEqual(carol.db.timeOff, [])
-    assert.ok(maya.db.users.every((u) => u.role !== 'client'), 'caregivers never see family accounts')
+    assert.ok(maya.db.users.filter((u) => u.id !== 'u_maya' && u.role === 'caregiver').every((u) => u.email === '' && u.phone === ''), 'no coworker contact details')
     assert.ok(maya.db.timeOff.every((t) => t.userId === 'u_maya'))
     assert.ok(maya.db.shifts.every((s) => s.billRate === 0))
   })
@@ -173,14 +171,14 @@ describe('live backend', () => {
   it('opens a live connection for each person', async () => {
     mayaPhone = new Phone(maya.token)
     officePhone = new Phone(office.token)
-    carolPhone = new Phone(carol.token)
-    await Promise.all([mayaPhone.ready(), officePhone.ready(), carolPhone.ready()])
+    luisPhone = new Phone(luis.token)
+    await Promise.all([mayaPhone.ready(), officePhone.ready(), luisPhone.ready()])
     visit = mayaPhone.hello.db.shifts.find((s) => s.instructions.includes('smoke detector'))!
     assert.ok(visit, 'Maya has the visit with Eleanor coming up')
   })
 
   it('blocks actions outside a person’s role', async () => {
-    assert.equal((await act(carol.token, 'clockIn', { id: visit.id, punch: punch(40) })).status, 403)
+    assert.equal((await act(luis.token, 'clockIn', { id: visit.id, punch: punch(40) })).status, 403)
     const priyaShift = office.db.shifts.find((s) => s.caregiverId === 'u_priya')!
     assert.equal((await act(maya.token, 'clockIn', { id: priyaShift.id, punch: punch(40) })).status, 403)
     assert.equal((await act(maya.token, 'decideTimeOff', { id: 'to_1', status: 'approved' })).status, 403)
@@ -188,27 +186,25 @@ describe('live backend', () => {
     assert.equal((await act(maya.token, 'clockIn', { id: visit.id, punch: 'later' })).status, 400)
   })
 
-  it('shows a clock-in to the office and the family as it happens, on server time', async () => {
+  it('shows a clock-in to the office as it happens, on server time', async () => {
     const before = Date.now()
     const r = await act(maya.token, 'clockIn', { id: visit.id, punch: punch(40) })
     assert.equal(r.status, 200, JSON.stringify(r.body))
-    const [ev1, ev2] = await Promise.all([
-      carolPhone.next((m) => m.t === 'event' && m.event.kind === 'clockIn'),
-      officePhone.next((m) => m.t === 'event' && m.event.kind === 'clockIn'),
-    ])
-    assert.equal(ev1.event.shiftId, visit.id)
-    assert.equal(ev2.event.actorId, 'u_maya')
-    const seen = carolPhone.shift(visit.id)!
+    const ev = await officePhone.next((m) => m.t === 'event' && m.event.kind === 'clockIn')
+    assert.equal(ev.event.shiftId, visit.id)
+    assert.equal(ev.event.actorId, 'u_maya')
+    const seen = officePhone.shift(visit.id)!
     assert.equal(seen.status, 'in_progress')
     assert.ok(Date.parse(seen.clockIn!.at) >= before - 1000, 'the punch uses the server clock, not the phone’s')
     assert.equal(officePhone.shift(visit.id)!.status, 'in_progress')
     assert.ok(!mayaPhone.msgs.some((m) => m.t === 'event'), 'nobody is told about their own action')
+    assert.ok(!luisPhone.msgs.some((m) => m.t === 'event'), 'other caregivers aren’t told')
   })
 
-  it('streams task progress to the family', async () => {
+  it('streams task progress to the office', async () => {
     const task = visit.tasks[0]
     await act(maya.token, 'setTask', { shiftId: visit.id, taskId: task.id, state: 'done', note: '' })
-    await carolPhone.next((m) => m.t === 'patch' && m.changes.put?.shifts?.some(([k, s]: [string, Shift]) => k === visit.id && s.tasks[0].state === 'done'))
+    await officePhone.next((m) => m.t === 'patch' && m.changes.put?.shifts?.some(([k, s]: [string, Shift]) => k === visit.id && s.tasks[0].state === 'done'))
   })
 
   it('tells caregivers about a new open shift and the office about a request', async () => {
@@ -226,7 +222,7 @@ describe('live backend', () => {
     const ev = await mayaPhone.next((m) => m.t === 'event' && m.event.kind === 'openShift')
     assert.equal(ev.event.shiftId, id)
     assert.equal(mayaPhone.shift(id)?.status, 'open')
-    assert.equal(carolPhone.shift(id)?.billRate, 0, 'families never see rates')
+    assert.equal(mayaPhone.shift(id)?.billRate, 0, 'caregivers never see bill rates')
 
     assert.equal((await act(maya.token, 'requestOpenShift', { id, userId: 'u_priya' })).status, 403, 'no asking on someone else’s behalf')
     assert.equal((await act(maya.token, 'requestOpenShift', { id, userId: 'u_maya' })).status, 200)
@@ -234,17 +230,14 @@ describe('live backend', () => {
     assert.deepEqual(officePhone.shift(id)!.requests, ['u_maya'])
 
     assert.equal((await act(office.token, 'assignShift', { id, caregiverId: 'u_maya' })).status, 200)
-    await Promise.all([
-      mayaPhone.next((m) => m.t === 'event' && m.event.kind === 'assigned'),
-      carolPhone.next((m) => m.t === 'event' && m.event.kind === 'assigned'),
-    ])
-    assert.equal(carolPhone.shift(id)!.caregiverId, 'u_maya')
+    await mayaPhone.next((m) => m.t === 'event' && m.event.kind === 'assigned')
+    assert.equal(mayaPhone.shift(id)!.caregiverId, 'u_maya')
   })
 
   it('keeps everything after a restart', async () => {
     await stopServer()
     await startServer()
-    const again = await login('carol@wellbeing.test')
+    const again = await login('admin@wellbeing.test')
     const s = again.db.shifts.find((x) => x.id === visit.id)!
     assert.equal(s.status, 'in_progress')
     assert.equal(s.tasks[0].state, 'done')

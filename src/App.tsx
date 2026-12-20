@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { ADMIN_TABS, BottomNav, CAREGIVER_TABS, CLIENT_TABS } from './components/BottomNav'
+import { ADMIN_TABS, BottomNav, CAREGIVER_TABS } from './components/BottomNav'
 import { Connecting, LinkBar, LiveEvents } from './components/Live'
 import { ToastProvider } from './components/ui'
 import { isRemote } from './lib/config'
@@ -22,7 +22,6 @@ import { More } from './screens/More'
 import { ShiftManagement } from './screens/admin/ShiftManagement'
 import { ShiftForm } from './screens/admin/ShiftForm'
 import { TimeOffRequests } from './screens/admin/TimeOffRequests'
-import { CareHome, CareTeam, ClientVisit } from './screens/client/Care'
 
 function useTheme() {
   const { theme } = useSettings()
@@ -38,8 +37,8 @@ function useTheme() {
   }, [theme])
 }
 
-const TABS = { admin: ADMIN_TABS, caregiver: CAREGIVER_TABS, client: CLIENT_TABS }
-const HOME = { admin: '/manage', caregiver: '/shifts', client: '/care' }
+const TABS = { admin: ADMIN_TABS, caregiver: CAREGIVER_TABS }
+const HOME = { admin: '/manage', caregiver: '/shifts' }
 
 export function App() {
   const user = useSession()
@@ -75,29 +74,8 @@ export function App() {
   }
 
   const home = HOME[user.role]
-  const firstRun = user.role !== 'client' && !settings.seenTutorial && location.pathname !== '/tutorial'
+  const firstRun = !settings.seenTutorial && location.pathname !== '/tutorial'
   const showNav = TABS[user.role].includes(location.pathname)
-
-  if (user.role === 'client') {
-    return (
-      <ToastProvider>
-        <LiveEvents />
-        <div className="shell">
-          <Routes>
-            <Route path="/care" element={<CareHome />} />
-            <Route path="/care/visits/:id" element={<ClientVisit />} />
-            <Route path="/care/team" element={<CareTeam />} />
-            <Route path="/clients/:id/care-plan" element={<CarePlanScreen />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/more" element={<More />} />
-            <Route path="*" element={<Navigate to={home} replace />} />
-          </Routes>
-          {showNav && <BottomNav />}
-          <LinkBar />
-        </div>
-      </ToastProvider>
-    )
-  }
 
   return (
     <ToastProvider>
