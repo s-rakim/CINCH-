@@ -15,7 +15,7 @@ const slides = [
   {
     key: 'clock',
     title: 'Clock in at the door',
-    body: 'Cinch checks that you’re at the client’s address and stamps the time. No signal? Clock in anyway and pick a reason.',
+    body: 'The app checks that you’re at the client’s address and stamps the time. No signal? Clock in anyway and pick a reason.',
     alt: 'A visit’s time record with a clock-in time stamped and clock-out not yet done',
   },
   {

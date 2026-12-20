@@ -2,7 +2,7 @@
  * The app's "backend". Every call goes through here, takes a realistic
  * moment to answer, validates like a server would, and writes to the
  * local store. Swapping this file for real HTTP calls is the only change
- * needed to point Cinch at a live service.
+ * needed to point the app at a live service.
  */
 import { commit, getDb, setSession } from './store'
 import type { BillMethod, Punch, Recurrence, Settings, Shift, StoredStatus, TaskState, TimeOff, Availability } from './types'

@@ -94,14 +94,14 @@ export function LocationPanel({
               {geo.ok
                 ? `You’re ${fmtDistance(distance!)} from ${client.firstName}’s home`
                 : geo.reason === 'denied'
-                  ? 'Location is off for Cinch'
+                  ? 'Location is off for Wellbeing'
                   : 'Couldn’t find your location'}
             </strong>
             <span>
               {geo.ok
                 ? `Clocking ${verb} at the address works within ${fmtDistance(geofence)}. You can still clock ${verb} here with a reason.`
                 : geo.reason === 'denied'
-                  ? `Turn on location for Cinch in your phone’s settings, or clock ${verb} with a reason.`
+                  ? `Turn on location for Wellbeing in your phone’s settings, or clock ${verb} with a reason.`
                   : `Move near a window and check again, or clock ${verb} with a reason.`}
             </span>
             <button className="link-btn" onClick={run}>

@@ -54,8 +54,8 @@ describe('shift status', () => {
 
 describe('auth', () => {
   it('signs in with the demo password and rejects a wrong one', async () => {
-    await expect(signIn('maya@cinch.test', 'nope', true)).rejects.toBeInstanceOf(ApiError)
-    await signIn('MAYA@cinch.test ', 'demo1234', true)
+    await expect(signIn('maya@wellbeing.test', 'nope', true)).rejects.toBeInstanceOf(ApiError)
+    await signIn('MAYA@wellbeing.test ', 'demo1234', true)
     expect(getSessionUserId()).toBe('u_maya')
   })
 })

@@ -1,4 +1,4 @@
-package app.cinch.care;
+package app.wellbeing.care;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -1,6 +1,6 @@
-# Cinch
+# Wellbeing Assistance and Care
 
-A mobile app for home care teams. Caregivers see their week, get to the client's door, clock in, log each task, and clock out with mileage, notes, a change-in-condition check and the client's signature. The office side schedules shifts, posts open shifts, fixes missed punches and approves time off.
+A mobile app for home care teams, called Wellbeing for short on the phone. Caregivers see their week, get to the client's door, clock in, log each task, and clock out with mileage, notes, a change-in-condition check and the client's signature. The office side schedules shifts, posts open shifts, fixes missed punches and approves time off.
 
 Everything runs on the phone. Data lives in local storage behind a small API layer (`src/lib/api.ts`) that validates like a server would, so pointing the app at a real backend means swapping that one file.
 
@@ -15,8 +15,8 @@ Open the printed URL on a phone-sized window. The sign-in screen has two demo ac
 
 | Account | Email | Password |
 | --- | --- | --- |
-| Caregiver | maya@cinch.test | demo1234 |
-| Office admin | admin@cinch.test | demo1234 |
+| Caregiver | maya@wellbeing.test | demo1234 |
+| Office admin | admin@wellbeing.test | demo1234 |
 
 The sample schedule is built around today's date, so there's always a visit about to start, one waiting for confirmation, and one from yesterday that was never clocked out.
 

@@ -11,7 +11,7 @@ export function Login() {
   const [step, setStep] = useState<'email' | 'password'>('email')
   const [email, setEmail] = useState(() => {
     try {
-      return localStorage.getItem('cinch.lastEmail') ?? ''
+      return localStorage.getItem('wellbeing.lastEmail') ?? ''
     } catch {
       return ''
     }
@@ -52,7 +52,7 @@ export function Login() {
     setError(null)
     try {
       try {
-        if (remember) localStorage.setItem('cinch.lastEmail', email.trim().toLowerCase())
+        if (remember) localStorage.setItem('wellbeing.lastEmail', email.trim().toLowerCase())
       } catch {
         /* storage blocked */
       }
@@ -76,9 +76,12 @@ export function Login() {
 
   return (
     <main className="login">
-      <div className="login-brand">
-        <LogoMark size={36} />
-        <span className="wordmark">Cinch</span>
+      <div className="login-brand" role="img" aria-label="Wellbeing Assistance and Care">
+        <LogoMark size={40} />
+        <span className="wordmark" aria-hidden="true">
+          <span className="wordmark-name">Wellbeing</span>
+          <span className="wordmark-rest">Assistance and Care</span>
+        </span>
       </div>
       <h1 className="login-title">Sign in</h1>
 
@@ -169,10 +172,10 @@ export function Login() {
           Sign in to an account with sample data. The password for both is <span className="num">{DEMO_PASSWORD}</span>.
         </p>
         <div className="demo-actions">
-          <Button variant="secondary" onClick={() => fillDemo('maya@cinch.test')}>
+          <Button variant="secondary" onClick={() => fillDemo('maya@wellbeing.test')}>
             Caregiver
           </Button>
-          <Button variant="secondary" onClick={() => fillDemo('admin@cinch.test')}>
+          <Button variant="secondary" onClick={() => fillDemo('admin@wellbeing.test')}>
             Office admin
           </Button>
         </div>

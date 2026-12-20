@@ -15,7 +15,7 @@ export function More() {
     ...(admin
       ? [{ to: '/training', label: 'Training', sub: 'Courses caregivers take', icon: GraduationCap }]
       : [{ to: '/availability', label: 'Hours and time off', sub: 'When you can work, days you need off', icon: Briefcase }]),
-    { to: '/tutorial', label: 'How Cinch works', sub: 'A four-step tour of the app', icon: PlayCircle },
+    { to: '/tutorial', label: 'How Wellbeing works', sub: 'A four-step tour of the app', icon: PlayCircle },
     { to: '/profile', label: 'Profile and settings', sub: 'Account, appearance, demo options', icon: Gear },
   ]
 

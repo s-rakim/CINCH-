@@ -86,7 +86,7 @@ export function Profile() {
           <Button variant="secondary" block onClick={signOut}>
             <SignOut size={20} aria-hidden="true" /> Sign out
           </Button>
-          <p className="version num">Cinch 1.0.0</p>
+          <p className="version num">Wellbeing Assistance and Care 1.0.0</p>
         </div>
       </main>
       <Sheet

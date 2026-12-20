@@ -2,8 +2,8 @@ import { useRef, useSyncExternalStore } from 'react'
 import { createSeed } from './seed'
 import type { Db, Settings } from './types'
 
-const KEY = 'cinch.db.v1'
-const SESSION_KEY = 'cinch.session'
+const KEY = 'wellbeing.db.v1'
+const SESSION_KEY = 'wellbeing.session'
 
 /** Storage can be missing or throw (private mode, sandboxed frames). Never let that stop the app. */
 const safe = {

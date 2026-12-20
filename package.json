@@ -1,9 +1,9 @@
 {
-  "name": "cinch",
+  "name": "wellbeing-care",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Cinch: scheduling, EVV clock-in and visit notes for home care teams",
+  "description": "Wellbeing Assistance and Care: scheduling, EVV clock-in and visit notes for home care teams",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

@@ -12,11 +12,11 @@ function rng(seed: number) {
 }
 
 const users: User[] = [
-  { id: 'u_maya', email: 'maya@cinch.test', password: DEMO_PASSWORD, firstName: 'Maya', lastName: 'Okafor', role: 'caregiver', phone: '(614) 555-0142', locationIds: ['l_north'] },
-  { id: 'u_luis', email: 'luis@cinch.test', password: DEMO_PASSWORD, firstName: 'Luis', lastName: 'Ferreira', role: 'caregiver', phone: '(614) 555-0177', locationIds: ['l_north', 'l_river'] },
-  { id: 'u_priya', email: 'priya@cinch.test', password: DEMO_PASSWORD, firstName: 'Priya', lastName: 'Raman', role: 'caregiver', phone: '(614) 555-0119', locationIds: ['l_river'] },
-  { id: 'u_tomas', email: 'tomas@cinch.test', password: DEMO_PASSWORD, firstName: 'Tomás', lastName: 'Lindgren-Abernathy', role: 'caregiver', phone: '(614) 555-0163', locationIds: ['l_river'] },
-  { id: 'u_jordan', email: 'admin@cinch.test', password: DEMO_PASSWORD, firstName: 'Jordan', lastName: 'Ellis', role: 'admin', phone: '(614) 555-0100', locationIds: ['l_north', 'l_river'] },
+  { id: 'u_maya', email: 'maya@wellbeing.test', password: DEMO_PASSWORD, firstName: 'Maya', lastName: 'Okafor', role: 'caregiver', phone: '(614) 555-0142', locationIds: ['l_north'] },
+  { id: 'u_luis', email: 'luis@wellbeing.test', password: DEMO_PASSWORD, firstName: 'Luis', lastName: 'Ferreira', role: 'caregiver', phone: '(614) 555-0177', locationIds: ['l_north', 'l_river'] },
+  { id: 'u_priya', email: 'priya@wellbeing.test', password: DEMO_PASSWORD, firstName: 'Priya', lastName: 'Raman', role: 'caregiver', phone: '(614) 555-0119', locationIds: ['l_river'] },
+  { id: 'u_tomas', email: 'tomas@wellbeing.test', password: DEMO_PASSWORD, firstName: 'Tomás', lastName: 'Lindgren-Abernathy', role: 'caregiver', phone: '(614) 555-0163', locationIds: ['l_river'] },
+  { id: 'u_jordan', email: 'admin@wellbeing.test', password: DEMO_PASSWORD, firstName: 'Jordan', lastName: 'Ellis', role: 'admin', phone: '(614) 555-0100', locationIds: ['l_north', 'l_river'] },
 ]
 
 const T = (name: string, category: TaskCategory) => ({ name, category })
@@ -110,10 +110,10 @@ const clients: Client[] = [
 
 const training: TrainingModule[] = [
   {
-    id: 't_evv', title: 'Using Cinch on a visit', description: 'Clocking in and out, logging tasks, and what to do when GPS fails.', due: null,
+    id: 't_evv', title: 'Using Wellbeing on a visit', description: 'Clocking in and out, logging tasks, and what to do when GPS fails.', due: null,
     lessons: [
       { id: 't_evv_1', title: 'Before you leave home', minutes: 3, body: ['Open Shifts and check today’s visits. Tap a visit to see the address, entry instructions and task list.', 'Use Directions to open your maps app. Mileage between clients is logged at clock-out.'] },
-      { id: 't_evv_2', title: 'Clocking in at the door', minutes: 4, body: ['Clock in when you arrive, not from the car down the street. Cinch checks that you are within the agency’s distance of the client’s address.', 'If GPS is off or you are farther away, you can still clock in. Pick a reason so the office knows why.'] },
+      { id: 't_evv_2', title: 'Clocking in at the door', minutes: 4, body: ['Clock in when you arrive, not from the car down the street. The app checks that you are within the agency’s distance of the client’s address.', 'If GPS is off or you are farther away, you can still clock in. Pick a reason so the office knows why.'] },
       { id: 't_evv_3', title: 'Tasks, notes and clock-out', minutes: 5, body: ['Mark each task done or not done as you go. If something wasn’t done, say why in a sentence.', 'At clock-out, add mileage, comments and any change in condition. Ask the client to sign on your screen.'] },
     ],
   },

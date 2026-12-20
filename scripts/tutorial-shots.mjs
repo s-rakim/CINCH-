@@ -1,4 +1,4 @@
-// Captures the crops used on the "How Cinch works" tour from the real screens and demo data.
+// Captures the crops used on the "How Wellbeing works" tour from the real screens and demo data.
 // Usage: npm run build && node scripts/tutorial-shots.mjs && npm run build
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
