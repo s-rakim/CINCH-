@@ -9,7 +9,13 @@ import { LogoMark } from '../components/Logo'
 
 export function Login() {
   const [step, setStep] = useState<'email' | 'password'>('email')
-  const [email, setEmail] = useState(() => localStorage.getItem('cinch.lastEmail') ?? '')
+  const [email, setEmail] = useState(() => {
+    try {
+      return localStorage.getItem('cinch.lastEmail') ?? ''
+    } catch {
+      return ''
+    }
+  })
   const [password, setPassword] = useState('')
   const [firstName, setFirstName] = useState('')
   const [remember, setRemember] = useState(true)
@@ -45,7 +51,11 @@ export function Login() {
     setBusy(true)
     setError(null)
     try {
-      if (remember) localStorage.setItem('cinch.lastEmail', email.trim().toLowerCase())
+      try {
+        if (remember) localStorage.setItem('cinch.lastEmail', email.trim().toLowerCase())
+      } catch {
+        /* storage blocked */
+      }
       // Land on home after sign-in, whatever deep link the login screen was shown on.
       navigate('/', { replace: true })
       await signIn(email, password, remember)

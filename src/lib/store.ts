@@ -5,12 +5,33 @@ import type { Db, Settings } from './types'
 const KEY = 'cinch.db.v1'
 const SESSION_KEY = 'cinch.session'
 
+/** Storage can be missing or throw (private mode, sandboxed frames). Never let that stop the app. */
+const safe = {
+  get(store: () => Storage, key: string) {
+    try {
+      return store().getItem(key)
+    } catch {
+      return null
+    }
+  },
+  set(store: () => Storage, key: string, value: string | null) {
+    try {
+      if (value === null) store().removeItem(key)
+      else store().setItem(key, value)
+    } catch {
+      /* ignore */
+    }
+  },
+}
+const local = () => localStorage
+const session = () => sessionStorage
+
 type Listener = () => void
 const listeners = new Set<Listener>()
 
 function load(): Db {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = safe.get(local, KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Db
       if (parsed.version === 1) return parsed
@@ -24,11 +45,8 @@ function load(): Db {
 }
 
 function persist(db: Db) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(db))
-  } catch {
-    /* storage full (large photos) – keep working in memory */
-  }
+  // If storage is full (large photos) or blocked, keep working in memory.
+  safe.set(local, KEY, JSON.stringify(db))
 }
 
 let state: Db = load()
@@ -74,8 +92,7 @@ export function useDb<T>(select: (db: Db) => T): T {
 
 // ── session ──────────────────────────────────────────────────────────────
 
-let sessionUserId: string | null =
-  localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY)
+let sessionUserId: string | null = safe.get(local, SESSION_KEY) ?? safe.get(session, SESSION_KEY)
 
 export function getSessionUserId() {
   return sessionUserId
@@ -83,9 +100,9 @@ export function getSessionUserId() {
 
 export function setSession(userId: string | null, remember = true) {
   sessionUserId = userId
-  localStorage.removeItem(SESSION_KEY)
-  sessionStorage.removeItem(SESSION_KEY)
-  if (userId) (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, userId)
+  safe.set(local, SESSION_KEY, null)
+  safe.set(session, SESSION_KEY, null)
+  if (userId) safe.set(remember ? local : session, SESSION_KEY, userId)
   listeners.forEach((l) => l())
 }
 
