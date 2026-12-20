@@ -147,7 +147,7 @@ describe('live backend', () => {
   })
 
   it('answers health checks and refuses a wrong password', async () => {
-    const h = await (await fetch(`${BASE}/api/health`)).json()
+    const h = (await (await fetch(`${BASE}/api/health`)).json()) as { ok: boolean; demo: boolean }
     assert.equal(h.ok, true)
     assert.equal(h.demo, true)
     const bad = await post('/api/auth/login', { email: 'maya@wellbeing.test', password: 'nope' })

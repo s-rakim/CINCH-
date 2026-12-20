@@ -1,0 +1,80 @@
+name: Server
+
+on:
+  push:
+    branches: [feature/caregiver-app, main]
+    tags: ['v*']
+    paths: ['server/**', 'src/**', 'Dockerfile', 'docker-compose.yml', 'package*.json', '.github/workflows/server.yml']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: wellbeing
+          POSTGRES_PASSWORD: wellbeing
+          POSTGRES_DB: wellbeing_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U wellbeing" --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install
+        working-directory: server
+        run: npm ci
+      - name: Type check
+        working-directory: server
+        run: npx -p typescript@5.9 tsc -p .
+      - name: Live tests against Postgres
+        working-directory: server
+        env:
+          DATABASE_URL: postgres://wellbeing:wellbeing@localhost:5432/wellbeing_test
+        run: npm test
+
+  image:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/wellbeing-api
+          tags: |
+            type=sha
+            type=ref,event=tag
+            type=raw,value=latest,enable={{is_default_branch}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

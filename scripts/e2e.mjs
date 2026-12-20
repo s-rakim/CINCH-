@@ -34,7 +34,7 @@ try {
   console.log('Caregiver')
   await step('signs in and sees the tutorial', async () => {
     await page.goto(BASE)
-    await page.getByLabel('Work email').fill('maya@wellbeing.test')
+    await page.getByLabel('Email', { exact: true }).fill('maya@wellbeing.test')
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByLabel('Password', { exact: true }).fill('demo1234')
     await page.getByRole('button', { name: 'Sign in' }).click()

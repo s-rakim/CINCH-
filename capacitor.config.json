@@ -2,5 +2,6 @@
   "appId": "app.wellbeing.care",
   "appName": "Wellbeing",
   "webDir": "dist",
+  "server": { "androidScheme": "http" },
   "android": { "allowMixedContent": false }
 }
