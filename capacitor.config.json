@@ -1,0 +1,6 @@
+{
+  "appId": "app.cinch.care",
+  "appName": "Cinch",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false }
+}
