@@ -76,7 +76,9 @@ jobs:
           rm -f "$RUNNER_TEMP/release.jks"
           echo "built=true" >> "$GITHUB_OUTPUT"
 
+      # Runs even if release signing failed, so the debug APK is always downloadable.
       - name: Name the files
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p out
           cp android/app/build/outputs/apk/debug/app-debug.apk "out/wellbeing-${VERSION_NAME}-debug.apk"
@@ -86,6 +88,7 @@ jobs:
           ls -l out
 
       - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
         with:
           name: wellbeing-apk-${{ env.VERSION_NAME }}
           path: out/*.apk
