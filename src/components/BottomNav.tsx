@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { AirplaneTilt, CalendarBlank, CalendarPlus, DotsThreeCircle, GraduationCap, Users } from '@phosphor-icons/react'
+import { AirplaneTilt, CalendarBlank, CalendarPlus, DotsThreeCircle, GraduationCap, HeartStraight, Users } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { useDb, useNow, useSession } from '../lib/store'
 
@@ -12,6 +12,7 @@ interface Dest {
 
 export const CAREGIVER_TABS = ['/shifts', '/open-shifts', '/clients', '/training', '/more']
 export const ADMIN_TABS = ['/manage', '/open-shifts', '/clients', '/time-off', '/more']
+export const CLIENT_TABS = ['/care', '/care/team', '/more']
 
 /** Material 3 navigation bar: labels always on, filled icon and indicator on the current tab. */
 export function BottomNav() {
@@ -27,7 +28,13 @@ export function BottomNav() {
     return db.training.filter((m) => m.due && m.lessons.some((l) => !done.has(l.id))).length
   })
 
-  const dests: Dest[] = admin
+  const dests: Dest[] = user.role === 'client'
+    ? [
+        { to: '/care', label: 'Visits', icon: CalendarBlank },
+        { to: '/care/team', label: 'Care team', icon: HeartStraight },
+        { to: '/more', label: 'More', icon: DotsThreeCircle },
+      ]
+    : admin
     ? [
         { to: '/manage', label: 'Schedule', icon: CalendarBlank },
         { to: '/open-shifts', label: 'Open shifts', icon: CalendarPlus, count: openCount },
@@ -46,7 +53,7 @@ export function BottomNav() {
   return (
     <nav className="navbar" aria-label="Main">
       {dests.map(({ to, label, icon: I, count }) => (
-        <NavLink key={to} to={to} className="nav-item">
+        <NavLink key={to} to={to} end className="nav-item">
           {({ isActive }) => (
             <>
               <span className="nav-ind">

@@ -1,0 +1,39 @@
+# Run the whole backend:  docker compose up -d
+# Then open http://localhost:8080, or point the phone app at http://<this computer's IP>:8080
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wellbeing}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wellbeing}
+      POSTGRES_DB: ${POSTGRES_DB:-wellbeing}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wellbeing} -d ${POSTGRES_DB:-wellbeing}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    image: ${API_IMAGE:-wellbeing-api}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-wellbeing}:${POSTGRES_PASSWORD:-wellbeing}@db:5432/${POSTGRES_DB:-wellbeing}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      AGENCY_NAME: ${AGENCY_NAME:-Harbor Lane Home Care}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      TZ: ${TZ:-America/New_York}
+    ports:
+      - "${PORT:-8080}:8080"
+
+volumes:
+  pgdata:

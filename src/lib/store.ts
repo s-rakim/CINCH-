@@ -1,12 +1,19 @@
 import { useRef, useSyncExternalStore } from 'react'
+import { isRemote } from './config'
 import { createSeed } from './seed'
+import { applyChanges, emptyDb } from './sync'
+import type { Changes } from './sync'
 import type { Db, Settings } from './types'
+import { defaultSettings } from './actions'
 
-const KEY = 'wellbeing.db.v1'
+export { defaultSettings }
+
+/** Demo mode keeps its own data. Server mode keeps a copy of what the server sent, for a fast, offline-friendly start. */
+const KEY = isRemote ? 'wellbeing.mirror.v1' : 'wellbeing.db.v1'
 const SESSION_KEY = 'wellbeing.session'
 
 /** Storage can be missing or throw (private mode, sandboxed frames). Never let that stop the app. */
-const safe = {
+export const safe = {
   get(store: () => Storage, key: string) {
     try {
       return store().getItem(key)
@@ -23,11 +30,12 @@ const safe = {
     }
   },
 }
-const local = () => localStorage
-const session = () => sessionStorage
+export const local = () => localStorage
+export const session = () => sessionStorage
 
 type Listener = () => void
 const listeners = new Set<Listener>()
+const notify = () => listeners.forEach((l) => l())
 
 function load(): Db {
   try {
@@ -37,16 +45,24 @@ function load(): Db {
       if (parsed.version === 1) return parsed
     }
   } catch {
-    /* fall through to a fresh seed */
+    /* fall through */
   }
+  if (isRemote) return emptyDb()
   const fresh = createSeed()
   persist(fresh)
   return fresh
 }
 
+let saveTimer: ReturnType<typeof setTimeout> | null = null
 function persist(db: Db) {
   // If storage is full (large photos) or blocked, keep working in memory.
-  safe.set(local, KEY, JSON.stringify(db))
+  if (!isRemote) return safe.set(local, KEY, JSON.stringify(db))
+  // The server copy changes often while live. Write it at most once a second.
+  if (saveTimer) return
+  saveTimer = setTimeout(() => {
+    saveTimer = null
+    if (sessionUserId) safe.set(local, KEY, JSON.stringify(state))
+  }, 1000)
 }
 
 let state: Db = load()
@@ -55,19 +71,39 @@ export function getDb(): Db {
   return state
 }
 
-/** Replace state immutably and notify subscribers. */
+/** Demo mode: replace state immutably and notify subscribers. */
 export function commit(mutate: (draft: Db) => void) {
   const next = structuredClone(state)
   mutate(next)
   state = next
   persist(state)
-  listeners.forEach((l) => l())
+  notify()
+}
+
+/** Server mode: take a full copy from the server. */
+export function replaceState(db: Db) {
+  state = db
+  persist(state)
+  notify()
+}
+
+/** Server mode: apply the pieces that changed. */
+export function patchState(c: Changes) {
+  state = applyChanges(state, c)
+  persist(state)
+  notify()
+}
+
+export function clearState() {
+  state = isRemote ? emptyDb() : state
+  if (isRemote) safe.set(local, KEY, null)
+  notify()
 }
 
 export function resetDemo() {
   state = createSeed()
   persist(state)
-  listeners.forEach((l) => l())
+  notify()
 }
 
 function subscribe(l: Listener) {
@@ -103,19 +139,20 @@ export function setSession(userId: string | null, remember = true) {
   safe.set(local, SESSION_KEY, null)
   safe.set(session, SESSION_KEY, null)
   if (userId) safe.set(remember ? local : session, SESSION_KEY, userId)
-  listeners.forEach((l) => l())
+  notify()
+}
+
+export function useSessionId() {
+  return useSyncExternalStore(subscribe, () => sessionUserId)
 }
 
 export function useSession() {
-  const id = useSyncExternalStore(subscribe, () => sessionUserId)
-  const user = useDb((db) => db.users.find((u) => u.id === id) ?? null)
-  return user
+  const id = useSessionId()
+  return useDb((db) => db.users.find((u) => u.id === id) ?? null)
 }
 
-export const defaultSettings: Settings = { theme: 'system', simulateGps: false, seenTutorial: false }
-
 export function useSettings(): Settings {
-  const id = useSyncExternalStore(subscribe, () => sessionUserId)
+  const id = useSessionId()
   return useDb((db) => (id && db.settings[id]) || defaultSettings)
 }
 

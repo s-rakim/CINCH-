@@ -1,11 +1,20 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { FormEvent } from 'react'
-import { Eye, EyeSlash } from '@phosphor-icons/react'
+import { CloudCheck, CloudSlash, DeviceMobile, Eye, EyeSlash } from '@phosphor-icons/react'
 import { ApiError, checkEmail, requestPasswordReset, signIn } from '../lib/api'
+import { hostOf, SERVER } from '../lib/config'
+import { health } from '../lib/remote'
 import { DEMO_PASSWORD } from '../lib/seed'
 import { Button, FieldError, Sheet } from '../components/ui'
 import { LogoMark } from '../components/Logo'
+import { ServerSheet } from '../components/ServerSheet'
+
+const DEMO_ACCOUNTS = [
+  { email: 'maya@wellbeing.test', firstName: 'Maya', label: 'Caregiver' },
+  { email: 'admin@wellbeing.test', firstName: 'Jordan', label: 'Office admin' },
+  { email: 'carol@wellbeing.test', firstName: 'Carol', label: 'Family' },
+]
 
 export function Login() {
   const [step, setStep] = useState<'email' | 'password'>('email')
@@ -28,6 +37,24 @@ export function Login() {
   const emailRef = useRef<HTMLInputElement>(null)
   const errId = useId()
   const navigate = useNavigate()
+  const [serverOpen, setServerOpen] = useState(false)
+  // Server mode: is it reachable, and does it have the sample accounts?
+  const [status, setStatus] = useState<'checking' | 'up' | 'down'>(SERVER ? 'checking' : 'up')
+  const [demo, setDemo] = useState(!SERVER)
+  useEffect(() => {
+    if (!SERVER) return
+    let gone = false
+    health()
+      .then((h) => {
+        if (gone) return
+        setStatus('up')
+        setDemo(h.demo)
+      })
+      .catch(() => !gone && setStatus('down'))
+    return () => {
+      gone = true
+    }
+  }, [])
 
   async function submitEmail(e: FormEvent) {
     e.preventDefault()
@@ -66,10 +93,10 @@ export function Login() {
     }
   }
 
-  function fillDemo(addr: string) {
-    setEmail(addr)
+  function fillDemo(account: (typeof DEMO_ACCOUNTS)[number]) {
+    setEmail(account.email)
     setPassword(DEMO_PASSWORD)
-    setFirstName(addr.startsWith('admin') ? 'Jordan' : 'Maya')
+    setFirstName(account.firstName)
     setError(null)
     setStep('password')
   }
@@ -87,10 +114,10 @@ export function Login() {
 
       {step === 'email' ? (
         <form className="login-form" onSubmit={submitEmail} noValidate>
-          <p className="login-lede">Use the work email your agency has on file.</p>
+          <p className="login-lede">Use the email your agency has on file.</p>
           <div className="field">
             <label className="label" htmlFor="email">
-              Work email
+              Email
             </label>
             <input
               ref={emailRef}
@@ -166,20 +193,37 @@ export function Login() {
         </form>
       )}
 
-      <section className="demo" aria-labelledby="demo-h">
-        <h2 id="demo-h">Just looking around?</h2>
-        <p>
-          Sign in to an account with sample data. The password for both is <span className="num">{DEMO_PASSWORD}</span>.
-        </p>
-        <div className="demo-actions">
-          <Button variant="secondary" onClick={() => fillDemo('maya@wellbeing.test')}>
-            Caregiver
-          </Button>
-          <Button variant="secondary" onClick={() => fillDemo('admin@wellbeing.test')}>
-            Office admin
+      <div className="login-foot">
+        {demo && (
+          <section className="demo" aria-labelledby="demo-h">
+            <h2 id="demo-h">Just looking around?</h2>
+            <p>
+              Sign in to an account with sample data. The password for each is <span className="num">{DEMO_PASSWORD}</span>.
+            </p>
+            <div className="demo-actions">
+              {DEMO_ACCOUNTS.map((a) => (
+                <Button key={a.email} variant="secondary" onClick={() => fillDemo(a)}>
+                  {a.label}
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className={`login-server ${status === 'down' ? 'is-down' : ''}`}>
+          <span className="login-server-icon" aria-hidden="true">
+            {!SERVER ? <DeviceMobile size={20} /> : status === 'down' ? <CloudSlash size={20} /> : <CloudCheck size={20} />}
+          </span>
+          <span className="login-server-text">
+            {!SERVER ? 'Sample data on this phone' : status === 'down' ? `Can’t reach ${hostOf(SERVER)}` : `Server: ${hostOf(SERVER)}`}
+          </span>
+          <Button variant="text" size="sm" onClick={() => setServerOpen(true)}>
+            Change
           </Button>
         </div>
-      </section>
+      </div>
+
+      <ServerSheet open={serverOpen} onClose={() => setServerOpen(false)} />
 
       <Sheet
         open={resetOpen}
@@ -203,9 +247,15 @@ export function Login() {
               loading={busy}
               onClick={async () => {
                 setBusy(true)
-                const r = await requestPasswordReset(email)
-                setResetSent(r.sentTo)
-                setBusy(false)
+                try {
+                  const r = await requestPasswordReset(email)
+                  setResetSent(r.sentTo)
+                } catch (err) {
+                  setError((err as ApiError).message)
+                  setResetOpen(false)
+                } finally {
+                  setBusy(false)
+                }
               }}
               disabled={!email.trim()}
             >

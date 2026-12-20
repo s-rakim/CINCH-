@@ -6,5 +6,5 @@ export default defineConfig({
   base: './',
   // Phosphor ships every weight of an icon in one module, so the bundle sits a little over the default 500 kB.
   build: { chunkSizeWarningLimit: 600 },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', include: ['src/**/*.test.ts'] },
 })

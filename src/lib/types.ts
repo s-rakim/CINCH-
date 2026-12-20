@@ -1,4 +1,4 @@
-export type Role = 'caregiver' | 'admin'
+export type Role = 'caregiver' | 'admin' | 'client'
 
 export interface User {
   id: string
@@ -9,6 +9,10 @@ export interface User {
   role: Role
   phone: string
   locationIds: string[]
+  /** Client accounts only: whose care this person follows. */
+  clientId?: string
+  /** Client accounts only: how they're related, such as "Daughter". Empty when it's the client. */
+  relation?: string
 }
 
 export interface Location {
@@ -146,7 +150,7 @@ export interface Settings {
 
 export interface Db {
   version: number
-  agency: { name: string; geofenceFt: number }
+  agency: { name: string; geofenceFt: number; phone?: string }
   users: User[]
   locations: Location[]
   clients: Client[]

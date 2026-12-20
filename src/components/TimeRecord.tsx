@@ -29,19 +29,20 @@ function Punched({ label, punch }: { label: string; punch: Punch | null }) {
   )
 }
 
-export function TimeRecord({ shift, now }: { shift: Shift; now: number }) {
+/** family: plain words for clients and relatives ("Arrived", "Left") instead of time-clock terms. */
+export function TimeRecord({ shift, now, family }: { shift: Shift; now: number; family?: boolean }) {
   const worked = shift.clockIn
     ? (shift.clockOut ? new Date(shift.clockOut.at).getTime() : now) - new Date(shift.clockIn.at).getTime()
     : 0
   return (
     <div className="timerec">
       <div className="tr-grid">
-        <Punched label="Clock in" punch={shift.clockIn} />
-        <Punched label="Clock out" punch={shift.clockOut} />
+        <Punched label={family ? 'Arrived' : 'Clock in'} punch={shift.clockIn} />
+        <Punched label={family ? 'Left' : 'Clock out'} punch={shift.clockOut} />
       </div>
       {shift.clockIn && (
         <p className="tr-total num">
-          {shift.clockOut ? 'Worked' : 'On the clock for'} <strong>{fmtDuration(worked)}</strong>
+          {shift.clockOut ? (family ? 'Visit lasted' : 'Worked') : family ? 'Here for' : 'On the clock for'} <strong>{fmtDuration(worked)}</strong>
         </p>
       )}
     </div>

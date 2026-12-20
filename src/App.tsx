@@ -1,8 +1,11 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { ADMIN_TABS, BottomNav, CAREGIVER_TABS } from './components/BottomNav'
+import { ADMIN_TABS, BottomNav, CAREGIVER_TABS, CLIENT_TABS } from './components/BottomNav'
+import { Connecting, LinkBar, LiveEvents } from './components/Live'
 import { ToastProvider } from './components/ui'
-import { useSession, useSettings } from './lib/store'
+import { isRemote } from './lib/config'
+import { hasToken } from './lib/remote'
+import { useSession, useSessionId, useSettings } from './lib/store'
 import { Login } from './screens/Login'
 import { Shifts } from './screens/Shifts'
 import { ShiftDetail } from './screens/ShiftDetail'
@@ -19,6 +22,7 @@ import { More } from './screens/More'
 import { ShiftManagement } from './screens/admin/ShiftManagement'
 import { ShiftForm } from './screens/admin/ShiftForm'
 import { TimeOffRequests } from './screens/admin/TimeOffRequests'
+import { CareHome, CareTeam, ClientVisit } from './screens/client/Care'
 
 function useTheme() {
   const { theme } = useSettings()
@@ -34,8 +38,12 @@ function useTheme() {
   }, [theme])
 }
 
+const TABS = { admin: ADMIN_TABS, caregiver: CAREGIVER_TABS, client: CLIENT_TABS }
+const HOME = { admin: '/manage', caregiver: '/shifts', client: '/care' }
+
 export function App() {
   const user = useSession()
+  const sessionId = useSessionId()
   const settings = useSettings()
   const location = useLocation()
   useTheme()
@@ -43,6 +51,16 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [location.pathname])
+
+  if (!user && isRemote && sessionId && hasToken()) {
+    return (
+      <ToastProvider>
+        <div className="shell">
+          <Connecting />
+        </div>
+      </ToastProvider>
+    )
+  }
 
   if (!user) {
     return (
@@ -56,12 +74,34 @@ export function App() {
     )
   }
 
-  const home = user.role === 'admin' ? '/manage' : '/shifts'
-  const firstRun = !settings.seenTutorial && location.pathname !== '/tutorial'
-  const showNav = (user.role === 'admin' ? ADMIN_TABS : CAREGIVER_TABS).includes(location.pathname)
+  const home = HOME[user.role]
+  const firstRun = user.role !== 'client' && !settings.seenTutorial && location.pathname !== '/tutorial'
+  const showNav = TABS[user.role].includes(location.pathname)
+
+  if (user.role === 'client') {
+    return (
+      <ToastProvider>
+        <LiveEvents />
+        <div className="shell">
+          <Routes>
+            <Route path="/care" element={<CareHome />} />
+            <Route path="/care/visits/:id" element={<ClientVisit />} />
+            <Route path="/care/team" element={<CareTeam />} />
+            <Route path="/clients/:id/care-plan" element={<CarePlanScreen />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/more" element={<More />} />
+            <Route path="*" element={<Navigate to={home} replace />} />
+          </Routes>
+          {showNav && <BottomNav />}
+          <LinkBar />
+        </div>
+      </ToastProvider>
+    )
+  }
 
   return (
     <ToastProvider>
+      <LiveEvents />
       <div className="shell">
         <Routes>
           <Route path="/" element={<Navigate key={location.key} to={firstRun ? '/tutorial' : home} replace />} />
@@ -91,6 +131,7 @@ export function App() {
           <Route path="*" element={<Navigate to={home} replace />} />
         </Routes>
         {showNav && <BottomNav />}
+        <LinkBar />
       </div>
     </ToastProvider>
   )

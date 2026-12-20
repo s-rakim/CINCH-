@@ -1,16 +1,20 @@
 import { Link } from 'react-router-dom'
-import { Briefcase, CalendarDots, CaretRight, Gear, GraduationCap, PlayCircle, SignOut } from '@phosphor-icons/react'
+import { Briefcase, CalendarDots, CaretRight, Gear, GraduationCap, Heartbeat, PlayCircle, SignOut } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { signOut } from '../lib/api'
+import { roleLine } from '../lib/people'
 import { useDb, useSession } from '../lib/store'
 import { AppBar } from '../components/ui'
 
 export function More() {
   const user = useSession()!
-  const agency = useDb((db) => db.agency.name)
+  const role = useDb((db) => roleLine(user, db))
   const admin = user.role === 'admin'
 
-  const items: { to: string; label: string; sub: string; icon: Icon }[] = [
+  const items: { to: string; label: string; sub: string; icon: Icon }[] = user.role === 'client' ? [
+    { to: `/clients/${user.clientId}/care-plan`, label: 'Care plan', sub: 'Health, diet and what visits include', icon: Heartbeat },
+    { to: '/profile', label: 'Profile and settings', sub: 'Account and appearance', icon: Gear },
+  ] : [
     { to: '/calendars', label: 'Client calendars', sub: 'Every visit for one client, by month', icon: CalendarDots },
     ...(admin
       ? [{ to: '/training', label: 'Training', sub: 'Courses caregivers take', icon: GraduationCap }]
@@ -27,9 +31,7 @@ export function More() {
           <p className="person-name">
             {user.firstName} {user.lastName}
           </p>
-          <p className="person-meta">
-            {admin ? 'Office admin' : 'Caregiver'} at {agency}
-          </p>
+          <p className="person-meta">{role}</p>
         </header>
         <div className="list">
           {items.map(({ to, label, sub, icon: I }) => (
