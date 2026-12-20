@@ -1,9 +1,15 @@
 import { useState } from 'react'
-import { LogOut, Monitor, Moon, RotateCcw, Sun } from 'lucide-react'
+import { ArrowCounterClockwise, Check, SignOut } from '@phosphor-icons/react'
 import { signOut, updateSettings } from '../lib/api'
 import { fmtDistance } from '../lib/geo'
 import { resetDemo, useDb, useSession, useSettings } from '../lib/store'
-import { AppBar, Avatar, Button, Sheet, useToast } from '../components/ui'
+import { AppBar, Button, Section, Sheet, useToast } from '../components/ui'
+
+const THEMES = [
+  ['system', 'System'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+] as const
 
 export function Profile() {
   const user = useSession()!
@@ -15,70 +21,70 @@ export function Profile() {
 
   return (
     <>
-      <AppBar title="Profile and settings" />
+      <AppBar title="Profile and settings" back />
       <main className="page">
-        <div className="client-hero">
-          <Avatar first={user.firstName} last={user.lastName} seed={user.id} size="lg" />
+        <header className="person-head">
+          <p className="person-name">
+            {user.firstName} {user.lastName}
+          </p>
+          <p className="person-meta">
+            {user.role === 'admin' ? 'Office admin' : 'Caregiver'} at {agency.name}
+          </p>
+        </header>
+        <dl className="list kv">
           <div>
-            <p className="client-name">
-              {user.firstName} {user.lastName}
-            </p>
-            <p className="row-meta">{user.role === 'admin' ? 'Office admin' : 'Caregiver'}, {agency.name}</p>
+            <dt>Email</dt>
+            <dd>{user.email}</dd>
           </div>
-        </div>
-        <div className="section">
-          <h2 className="section-title">Account</h2>
-          <div className="panel">
-            <dl className="kv">
-              <dt>Email</dt>
-              <dd>{user.email}</dd>
-              <dt>Phone</dt>
-              <dd className="num">{user.phone}</dd>
-              <dt>Offices</dt>
-              <dd>{locations.join(', ')}</dd>
-            </dl>
+          <div>
+            <dt>Phone</dt>
+            <dd className="num">{user.phone}</dd>
           </div>
-        </div>
-        <div className="section">
-          <h2 className="section-title">Appearance</h2>
-          <div className="segmented" role="group" aria-label="Theme">
-            {(
-              [
-                ['system', 'System', Monitor],
-                ['light', 'Light', Sun],
-                ['dark', 'Dark', Moon],
-              ] as const
-            ).map(([v, label, Icon]) => (
-              <button key={v} aria-pressed={settings.theme === v} onClick={() => updateSettings(user.id, { theme: v })}>
-                <Icon size={18} aria-hidden="true" /> {label}
-              </button>
-            ))}
+          <div>
+            <dt>{locations.length === 1 ? 'Office' : 'Offices'}</dt>
+            <dd>{locations.join(', ')}</dd>
           </div>
-        </div>
-        <div className="section">
-          <h2 className="section-title">Demo</h2>
-          <div className="panel">
+        </dl>
+
+        <Section title="Appearance">
+          <div className="pad">
+            <div className="segmented" role="group" aria-label="Theme">
+              {THEMES.map(([v, label]) => (
+                <button key={v} aria-pressed={settings.theme === v} onClick={() => updateSettings(user.id, { theme: v })}>
+                  {settings.theme === v && <Check size={18} weight="bold" aria-hidden="true" />}
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Section>
+
+        <Section title="Demo">
+          <div className="list">
             <label className="switch-row">
               <span>
-                <strong>Pretend I’m at the client’s home</strong>
-                <span className="hint" style={{ display: 'block' }}>
-                  Clock-in uses a spot near the client instead of your real location. Real GPS must be within {fmtDistance(agency.geofenceFt)}.
+                <span className="row-title">Pretend I’m at the client’s home</span>
+                <span className="row-sub">
+                  Clock-in uses a spot next to the client instead of your real location. Real GPS has to be within {fmtDistance(agency.geofenceFt)}.
                 </span>
               </span>
               <input type="checkbox" className="switch" checked={settings.simulateGps} onChange={(e) => updateSettings(user.id, { simulateGps: e.target.checked })} />
             </label>
             <button className="row" onClick={() => setConfirm(true)}>
-              <RotateCcw size={20} aria-hidden="true" className="muted-icon" />
+              <span className="row-icon">
+                <ArrowCounterClockwise size={22} aria-hidden="true" />
+              </span>
               <span className="row-body">
                 <span className="row-title">Reset demo data</span>
-                <span className="row-meta">Puts every shift, note and setting back to the start.</span>
+                <span className="row-sub">Puts every shift, note and setting back how it started</span>
               </span>
             </button>
           </div>
-        </div>
-        <div className="section">
+        </Section>
+
+        <div className="section pad">
           <Button variant="secondary" block onClick={signOut}>
-            <LogOut size={18} aria-hidden="true" /> Sign out
+            <SignOut size={20} aria-hidden="true" /> Sign out
           </Button>
           <p className="version num">Cinch 1.0.0</p>
         </div>
@@ -105,7 +111,7 @@ export function Profile() {
           </>
         }
       >
-        <p>Clock-ins, task notes, signatures, availability and shifts you added are erased. You stay signed in. This can’t be undone.</p>
+        <p>Clock-ins, task notes, signatures, availability and any shifts you added are erased. You stay signed in. This can’t be undone.</p>
       </Sheet>
     </>
   )

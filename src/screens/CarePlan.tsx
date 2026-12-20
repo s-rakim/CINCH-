@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
-import { AlertTriangle, Info, Phone } from 'lucide-react'
+import { ClipboardText, Phone, WarningCircle } from '@phosphor-icons/react'
 import { useDb } from '../lib/store'
-import { AppBar, Empty } from '../components/ui'
+import { AppBar, Empty, Section } from '../components/ui'
 
 export function CarePlanScreen() {
   const { id } = useParams()
@@ -13,83 +13,79 @@ export function CarePlanScreen() {
     return (
       <>
         <AppBar title="Care plan" back />
-        <Empty icon={<Info size={26} />} title="Care plan not found" action={<Link className="btn btn-primary" to="/clients">See clients</Link>} />
+        <Empty icon={ClipboardText} title="Care plan not found" action={<Link className="btn btn-primary" to="/clients">See clients</Link>} />
       </>
     )
   }
   const p = client.carePlan
   const allergic = p.allergies.filter((a) => a !== 'None known')
+  const ec = p.emergencyContact
   return (
     <>
       <AppBar title="Care plan" sub={`${client.firstName} ${client.lastName}`} back />
       <main className="page">
         {allergic.length > 0 && (
-          <div className="section">
-            <div className="banner tone-danger" role="note">
-              <AlertTriangle size={20} aria-hidden="true" />
-              <div>
-                <strong>Allergies</strong>
-                <span>{allergic.join(', ')}</span>
-              </div>
+          <div className="banner tone-danger" role="note">
+            <WarningCircle size={20} weight="fill" aria-hidden="true" />
+            <div className="banner-text">
+              <strong>Allergic to {allergic.join(', ').toLowerCase()}</strong>
             </div>
           </div>
         )}
-        <div className="section">
-          <h2 className="section-title">About {client.firstName}</h2>
-          <div className="panel">
-            <p className="prose">{p.summary}</p>
-          </div>
-        </div>
-        <div className="section">
-          <h2 className="section-title">Health</h2>
-          <div className="panel">
-            <dl className="kv">
+        <Section title={`About ${client.firstName}`}>
+          <p className="prose">{p.summary}</p>
+        </Section>
+        <Section title="Health">
+          <dl className="list kv">
+            <div>
               <dt>Diagnoses</dt>
               <dd>{p.diagnoses.join(', ')}</dd>
+            </div>
+            <div>
               <dt>Allergies</dt>
               <dd>{p.allergies.join(', ')}</dd>
+            </div>
+            <div>
               <dt>Diet</dt>
               <dd>{p.diet}</dd>
+            </div>
+            <div>
               <dt>Mobility</dt>
               <dd>{p.mobility}</dd>
-            </dl>
-          </div>
-        </div>
-        <div className="section">
-          <h2 className="section-title">Getting in</h2>
-          <div className="panel">
-            <p className="prose">{p.entry}</p>
-          </div>
-        </div>
-        <div className="section">
-          <h2 className="section-title">Usual tasks</h2>
-          <div className="panel">
+            </div>
+          </dl>
+        </Section>
+        <Section title="Getting in">
+          <p className="prose">{p.entry}</p>
+        </Section>
+        <Section title="Usual tasks" aside={p.taskTemplates.length}>
+          <ul className="list">
             {p.taskTemplates.map((t) => (
-              <div className="row" key={t.name}>
+              <li className="row" key={t.name}>
                 <span className="row-body">
-                  <span className="row-meta">{t.category}</span>
-                  <span className="row-title task-name">{t.name}</span>
+                  <span className="row-title">{t.name}</span>
+                  <span className="row-sub">{t.category}</span>
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
-        <div className="section">
-          <h2 className="section-title">Emergency contact</h2>
-          <div className="panel">
-            <a className="row" href={`tel:${p.emergencyContact.phone.replace(/\D/g, '')}`}>
+          </ul>
+        </Section>
+        <Section title="Emergency contact">
+          <div className="list">
+            <div className="row">
               <span className="row-body">
-                <span className="row-title">{p.emergencyContact.name}</span>
-                <span className="row-meta">
-                  {p.emergencyContact.relation}, <span className="num">{p.emergencyContact.phone}</span>
+                <span className="row-title">{ec.name}</span>
+                <span className="row-sub num">
+                  {ec.relation}, {ec.phone}
                 </span>
               </span>
-              <span className="row-trail call-chip">
-                <Phone size={18} aria-hidden="true" /> Call
-              </span>
-            </a>
+              <a className="btn btn-secondary btn-sm" href={`tel:${ec.phone.replace(/\D/g, '')}`} aria-label={`Call ${ec.name}`}>
+                <Phone size={18} aria-hidden="true" />
+                Call
+              </a>
+            </div>
           </div>
-        </div>
+        </Section>
       </main>
     </>
   )

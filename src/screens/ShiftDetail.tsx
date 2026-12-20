@@ -1,17 +1,18 @@
 import { useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  Ban, Check, ChevronRight, Circle, ClipboardList, DoorOpen, Info, MoreVertical, Navigation, Pencil, Phone, UserRoundX, X,
-} from 'lucide-react'
+  ArrowCounterClockwise, CalendarX, CaretRight, Check, CheckCircle, Circle, ClipboardText, ClockCountdown, DotsThreeVertical, Key, MapPin,
+  Note, PencilSimple, Phone, Prohibit, Repeat, User, UserMinus, XCircle,
+} from '@phosphor-icons/react'
 import { ApiError, adjustPunch, clockIn, confirmShift, declineShift, requestOpenShift, setShiftStatus, setTask, withdrawRequest } from '../lib/api'
 import { directionsUrl } from '../lib/geo'
 import { canClockIn, clockInOpensAt, deriveStatus } from '../lib/shifts'
 import { useDb, useNow, useSession } from '../lib/store'
-import { fmtDate, fmtHours, fmtTime, hoursBetween, relativeDay, toLocalInput, fromLocalInput } from '../lib/time'
+import { fmtDate, fmtHours, fmtRange, fmtTime, hoursBetween, relativeDay, toLocalInput, fromLocalInput } from '../lib/time'
 import type { Client, Shift, ShiftTask, TaskState } from '../lib/types'
-import { AppBar, Avatar, Button, Empty, FieldError, Sheet, StatusBadge, useToast } from '../components/ui'
+import { AppBar, Button, Empty, FieldError, Section, Sheet, Status, useToast } from '../components/ui'
 import { LocationPanel, useLocationCheck } from '../components/LocationCheck'
-import { TimeCard } from '../components/TimeCard'
+import { TimeRecord } from '../components/TimeRecord'
 
 export function ShiftDetail() {
   const { id } = useParams()
@@ -32,7 +33,7 @@ export function ShiftDetail() {
     return (
       <>
         <AppBar title="Visit" back />
-        <Empty icon={<Info size={26} />} title="This visit isn’t on the schedule anymore" action={<Link className="btn btn-primary" to="/">Back to shifts</Link>}>
+        <Empty icon={CalendarX} title="This visit isn’t on the schedule anymore" action={<Link className="btn btn-primary" to="/">Back to schedule</Link>}>
           The office may have moved or cancelled it.
         </Empty>
       </>
@@ -56,103 +57,113 @@ export function ShiftDetail() {
     <>
       <AppBar
         title={`${client.firstName} ${client.lastName}`}
-        sub={`${relativeDay(shift.start, new Date(now))}, ${fmtTime(shift.start)}`}
         back
         actions={
-          <>
-            <Link className="bar-action" to={`/shifts/${shift.id}/care-plan`}>
-              <ClipboardList size={20} aria-hidden="true" />
-              <span>Care plan</span>
-            </Link>
-            {admin && (
-              <button className="icon-btn" onClick={() => setAdminOpen(true)} aria-label="More actions">
-                <MoreVertical size={22} />
-              </button>
-            )}
-          </>
+          admin && (
+            <button className="icon-btn" onClick={() => setAdminOpen(true)} aria-label="Shift actions">
+              <DotsThreeVertical size={24} weight="bold" />
+            </button>
+          )
         }
       />
-      <main className={`page ${hasDock ? 'has-dock' : ''}`}>
-        <div className="visit-head">
-          <div className="visit-who">
-            <Avatar first={client.firstName} last={client.lastName} seed={client.id} size="lg" />
-            <div>
-              <StatusBadge status={status} pill />
-              <p className="visit-when num">
-                {fmtDate(shift.start, { weekday: 'long', month: 'long', day: 'numeric' })}, {fmtHours(hoursBetween(shift.start, shift.end))}
-              </p>
-              {admin && (
-                <p className="visit-cg">
-                  {caregiver ? (
-                    <>
-                      Caregiver: <strong>{caregiver.firstName} {caregiver.lastName}</strong>
-                    </>
-                  ) : (
-                    <strong className="unassigned">No caregiver assigned</strong>
-                  )}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="visit-place">
-            <p className="visit-addr">
-              {client.address}
-              <span>{client.city}</span>
+      <main className={`page ${hasDock ? 'with-dock' : ''}`}>
+        <header className="visit-head">
+          {status === 'scheduled' ? <p className="visit-day">{relativeDay(shift.start, new Date(now))}</p> : <Status status={status} />}
+          <p className="visit-range num">{fmtRange(shift.start, shift.end)}</p>
+          <p className="visit-when num">
+            {fmtDate(shift.start, { weekday: 'long', month: 'long', day: 'numeric' })}, {fmtHours(hoursBetween(shift.start, shift.end))}
+          </p>
+          {shift.recurrence !== 'none' && (
+            <p className="visit-repeat">
+              <Repeat size={16} aria-hidden="true" />
+              {shift.recurrence === 'daily' ? 'Repeats every day' : shift.recurrence === 'weekly' ? 'Repeats every week' : 'Repeats every other week'}
             </p>
-            <div className="visit-links">
-              <a className="btn btn-secondary" href={directionsUrl(`${client.address}, ${client.city}`)} target="_blank" rel="noreferrer">
-                <Navigation size={18} aria-hidden="true" />
-                Directions
-              </a>
-              <a className="btn btn-secondary" href={`tel:${client.phone.replace(/\D/g, '')}`}>
-                <Phone size={18} aria-hidden="true" />
-                Call
-              </a>
-            </div>
-          </div>
-        </div>
+          )}
+        </header>
 
-        <div className="section">
-          <TimeCard shift={shift} now={now} />
-        </div>
-
-        {(shift.instructions || mine) && (
-          <div className="section notes-block">
-            {shift.instructions && (
-              <div className="banner tone-info">
-                <Info size={20} aria-hidden="true" />
-                <div>
-                  <strong>Note from the office</strong>
-                  <span>{shift.instructions}</span>
-                </div>
-              </div>
-            )}
-            {mine && !shift.clockOut && (
-              <div className="entry">
-                <DoorOpen size={20} aria-hidden="true" />
-                <div>
-                  <strong>Getting in</strong>
-                  <span>{client.carePlan.entry}</span>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="section">
-          <h2 className="section-title">
-            <span>Tasks</span>
-            <span className="aside num">
-              {done} of {shift.tasks.length} logged
+        <div className="list facts">
+          <div className="row">
+            <span className="row-icon">
+              <MapPin size={22} aria-hidden="true" />
             </span>
-          </h2>
-          {!editableTasks && mine && !shift.clockIn && <p className="hint pad-hint">Clock in to start logging tasks.</p>}
-          <div className="panel">
+            <span className="row-body">
+              <span className="row-title">{client.address}</span>
+              <span className="row-sub">{client.city}</span>
+            </span>
+            <a className="btn btn-secondary btn-sm" href={directionsUrl(`${client.address}, ${client.city}`)} target="_blank" rel="noreferrer">
+              Directions
+            </a>
+          </div>
+          <div className="row">
+            <span className="row-icon">
+              <Phone size={22} aria-hidden="true" />
+            </span>
+            <span className="row-body">
+              <span className="row-title num">{client.phone}</span>
+            </span>
+            <a className="btn btn-secondary btn-sm" href={`tel:${client.phone.replace(/\D/g, '')}`}>
+              Call
+            </a>
+          </div>
+          {admin && (
+            <div className="row">
+              <span className="row-icon">
+                <User size={22} aria-hidden="true" />
+              </span>
+              <span className="row-body">
+                <span className="row-sub">Caregiver</span>
+                <span className="row-title">{caregiver ? `${caregiver.firstName} ${caregiver.lastName}` : <span className="muted">No caregiver yet</span>}</span>
+              </span>
+            </div>
+          )}
+          {mine && !shift.clockOut && (
+            <div className="row">
+              <span className="row-icon">
+                <Key size={22} aria-hidden="true" />
+              </span>
+              <span className="row-body">
+                <span className="row-sub">Getting in</span>
+                <span className="row-title">{client.carePlan.entry}</span>
+              </span>
+            </div>
+          )}
+          {shift.instructions && (
+            <div className="row">
+              <span className="row-icon tone-info">
+                <Note size={22} weight="fill" aria-hidden="true" />
+              </span>
+              <span className="row-body">
+                <span className="row-sub">Note from the office</span>
+                <span className="row-title">{shift.instructions}</span>
+              </span>
+            </div>
+          )}
+          <Link className="row" to={`/shifts/${shift.id}/care-plan`}>
+            <span className="row-icon">
+              <ClipboardText size={22} aria-hidden="true" />
+            </span>
+            <span className="row-body">
+              <span className="row-title">Care plan</span>
+              <span className="row-sub">Health, diet, allergies and usual tasks</span>
+            </span>
+            <span className="row-trail">
+              <CaretRight size={20} aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+
+        <Section title="Time record">
+          <TimeRecord shift={shift} now={now} />
+        </Section>
+
+        <Section title="Tasks" aside={`${done} of ${shift.tasks.length} logged`}>
+          {!editableTasks && mine && !shift.clockIn && <p className="hint pad section-hint">Clock in to start logging tasks.</p>}
+          <div className="list">
             {shift.tasks.map((t) => (
               <TaskRow key={t.id} task={t} onOpen={editableTasks ? () => setTaskOpen(t) : undefined} />
             ))}
           </div>
-        </div>
+        </Section>
 
         {shift.status === 'completed' && <VisitSummary shift={shift} />}
       </main>
@@ -183,7 +194,7 @@ export function ShiftDetail() {
           {canRequest &&
             (requested ? (
               <>
-                <p className="dock-note">You asked for this shift. The office will confirm.</p>
+                <p className="dock-note">You asked for this shift. The office will let you know.</p>
                 <Button
                   variant="secondary"
                   size="lg"
@@ -208,7 +219,7 @@ export function ShiftDetail() {
                   setBusy(true)
                   try {
                     await requestOpenShift(shift.id, user.id)
-                    toast('Shift requested. The office will confirm.')
+                    toast('Shift requested')
                   } catch (e) {
                     toast((e as ApiError).message)
                   } finally {
@@ -221,6 +232,7 @@ export function ShiftDetail() {
             ))}
           {tooEarly && (
             <Button size="lg" block disabled>
+              <ClockCountdown size={20} aria-hidden="true" />
               Clock in opens at {fmtTime(clockInOpensAt(shift))}
             </Button>
           )}
@@ -244,15 +256,10 @@ export function ShiftDetail() {
             </>
           )}
           {admin && !mine && (
-            <div className="dock-row">
-              <Button variant="secondary" onClick={() => setAdminOpen(true)}>
-                More actions
-              </Button>
-              <Button onClick={() => navigate(`/manage/${shift.id}/edit`)}>
-                <Pencil size={18} aria-hidden="true" />
-                Edit shift
-              </Button>
-            </div>
+            <Button size="lg" block onClick={() => navigate(`/manage/${shift.id}/edit`)}>
+              <PencilSimple size={20} aria-hidden="true" />
+              Edit shift
+            </Button>
           )}
         </div>
       )}
@@ -268,39 +275,42 @@ export function ShiftDetail() {
 export function TaskRow({ task, onOpen }: { task: ShiftTask; onOpen?: () => void }) {
   const icon =
     task.state === 'done' ? (
-      <span className="task-state is-done" aria-label="Done">
-        <Check size={16} strokeWidth={3} />
+      <span className="task-icon tone-ok">
+        <CheckCircle size={24} weight="fill" aria-hidden="true" />
+        <span className="sr-only">Done: </span>
       </span>
     ) : task.state === 'not_done' ? (
-      <span className="task-state is-not" aria-label="Not done">
-        <X size={16} strokeWidth={3} />
+      <span className="task-icon tone-danger">
+        <XCircle size={24} weight="fill" aria-hidden="true" />
+        <span className="sr-only">Not done: </span>
       </span>
     ) : (
-      <span className="task-state" aria-label="To do">
-        <Circle size={16} />
+      <span className="task-icon is-todo">
+        <Circle size={24} aria-hidden="true" />
+        <span className="sr-only">To do: </span>
       </span>
     )
   const body = (
     <>
       {icon}
       <span className="row-body">
-        <span className="row-meta">{task.category}</span>
-        <span className="row-title task-name">{task.name}</span>
+        <span className="row-title">{task.name}</span>
+        <span className="row-sub">{task.category}</span>
         {task.note && <span className="task-note">“{task.note}”</span>}
       </span>
       {onOpen && (
         <span className="row-trail">
-          <ChevronRight size={20} aria-hidden="true" />
+          <CaretRight size={20} aria-hidden="true" />
         </span>
       )}
     </>
   )
   return onOpen ? (
-    <button className="row" onClick={onOpen}>
+    <button className="row task" onClick={onOpen}>
       {body}
     </button>
   ) : (
-    <div className="row">{body}</div>
+    <div className="row task">{body}</div>
   )
 }
 
@@ -341,27 +351,31 @@ export function TaskSheet({ shift, task, onClose }: { shift: Shift; task: ShiftT
         </>
       }
     >
-      <p className="hint" style={{ marginBottom: '1rem' }}>
-        {task.category}
-      </p>
+      <p className="hint sheet-lede">{task.category}</p>
       <div className="segmented" role="group" aria-label="Task result">
-        <button className="is-done" aria-pressed={state === 'done'} onClick={() => setState('done')}>
-          <Check size={18} aria-hidden="true" /> Done
+        <button aria-pressed={state === 'done'} onClick={() => setState('done')}>
+          {state === 'done' && <Check size={18} weight="bold" aria-hidden="true" />} Done
         </button>
-        <button className="is-not" aria-pressed={state === 'not_done'} onClick={() => setState('not_done')}>
-          <X size={18} aria-hidden="true" /> Not done
+        <button aria-pressed={state === 'not_done'} onClick={() => setState('not_done')}>
+          {state === 'not_done' && <Check size={18} weight="bold" aria-hidden="true" />} Not done
         </button>
       </div>
-      <div className="field" style={{ marginTop: '1.25rem' }}>
+      <div className="field sheet-field">
         <label className="label" htmlFor={id}>
-          {state === 'not_done' ? 'Why wasn’t it done?' : 'Note (optional)'}
+          {state === 'not_done' ? (
+            'Why wasn’t it done?'
+          ) : (
+            <>
+              Note <span className="opt">(optional)</span>
+            </>
+          )}
         </label>
         <textarea
           id={id}
           className="textarea"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder={state === 'not_done' ? 'Client declined, said she’d shower tomorrow.' : 'Ate half of the oatmeal.'}
+          placeholder={state === 'not_done' ? 'Declined today, wants to shower tomorrow morning' : 'Ate about half the oatmeal'}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-e` : undefined}
         />
@@ -371,7 +385,7 @@ export function TaskSheet({ shift, task, onClose }: { shift: Shift; task: ShiftT
   )
 }
 
-function ClockInSheet({ open, onClose, shift, client }: { open: boolean; onClose: () => void; shift: Shift; client: Client }) {
+export function ClockInSheet({ open, onClose, shift, client }: { open: boolean; onClose: () => void; shift: Shift; client: Client }) {
   const check = useLocationCheck(client, open)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -441,12 +455,12 @@ function DeclineSheet({ open, onClose, shift }: { open: boolean; onClose: () => 
         </>
       }
     >
-      <p style={{ marginBottom: '1rem' }}>The office gets notified and the visit goes back on the open shifts list.</p>
+      <p className="sheet-lede">The office is told right away and the visit goes back on the open shifts list.</p>
       <div className="field">
         <label className="label" htmlFor={id}>
           Reason (optional)
         </label>
-        <textarea id={id} className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="I have a doctor’s appointment that afternoon." />
+        <textarea id={id} className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Doctor’s appointment that afternoon" />
       </div>
     </Sheet>
   )
@@ -494,17 +508,19 @@ function AdminSheet({ open, onClose, shift, now }: { open: boolean; onClose: () 
             Time
           </label>
           <input id="fix-at" className="input" type="datetime-local" value={fixAt} onChange={(e) => setFixAt(e.target.value)} />
-          <p className="hint">Saved as “Adjusted by office” on the time card. Unlogged tasks are marked not recorded.</p>
+          <p className="hint field-hint">Saved as “Adjusted by office” on the time record. Tasks nobody logged are marked not recorded.</p>
         </div>
       </Sheet>
     )
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Shift actions">
-      <div className="panel action-list">
+    <Sheet open={open} onClose={onClose} title="Shift actions" flush>
+      <div className="list">
         <button className="row" onClick={() => navigate(`/manage/${shift.id}/edit`)}>
-          <Pencil size={20} aria-hidden="true" />
+          <span className="row-icon">
+            <PencilSimple size={22} aria-hidden="true" />
+          </span>
           <span className="row-body row-title">Edit shift</span>
         </button>
         {status === 'missed_clock_out' || (shift.clockIn && !shift.clockOut) ? (
@@ -515,7 +531,9 @@ function AdminSheet({ open, onClose, shift, now }: { open: boolean; onClose: () 
               setFix('clockOut')
             }}
           >
-            <DoorOpen size={20} aria-hidden="true" />
+            <span className="row-icon">
+              <ClockCountdown size={22} aria-hidden="true" />
+            </span>
             <span className="row-body row-title">Add clock-out time</span>
           </button>
         ) : null}
@@ -527,28 +545,36 @@ function AdminSheet({ open, onClose, shift, now }: { open: boolean; onClose: () 
               setFix('clockIn')
             }}
           >
-            <DoorOpen size={20} aria-hidden="true" />
+            <span className="row-icon">
+              <ClockCountdown size={22} aria-hidden="true" />
+            </span>
             <span className="row-body row-title">Add clock-in time</span>
           </button>
         )}
         {!shift.clockIn && shift.caregiverId && (
           <button className="row" onClick={() => act('open', () => setShiftStatus(shift.id, 'open'), 'Shift moved to open shifts')}>
-            <UserRoundX size={20} aria-hidden="true" />
-            <span className="row-body row-title">Unassign and post as open shift</span>
+            <span className="row-icon">
+              <UserMinus size={22} aria-hidden="true" />
+            </span>
+            <span className="row-body row-title">Unassign and post as an open shift</span>
             {busy === 'open' && <span className="spinner" />}
           </button>
         )}
         {!shift.clockIn && !shift.status.startsWith('cancelled') && (
           <>
-            <button className="row danger-row" onClick={() => act('cc', () => setShiftStatus(shift.id, 'cancelled_client'), 'Shift cancelled by client')}>
-              <Ban size={20} aria-hidden="true" />
-              <span className="row-body row-title">Cancel: client request</span>
+            <button className="row is-danger" onClick={() => act('cc', () => setShiftStatus(shift.id, 'cancelled_client'), 'Shift cancelled for the client')}>
+              <span className="row-icon">
+                <Prohibit size={22} aria-hidden="true" />
+              </span>
+              <span className="row-body row-title">Cancel, client asked</span>
               {busy === 'cc' && <span className="spinner" />}
             </button>
             {shift.caregiverId && (
-              <button className="row danger-row" onClick={() => act('cg', () => setShiftStatus(shift.id, 'cancelled_caregiver'), 'Shift cancelled by caregiver')}>
-                <Ban size={20} aria-hidden="true" />
-                <span className="row-body row-title">Cancel: caregiver call-off</span>
+              <button className="row is-danger" onClick={() => act('cg', () => setShiftStatus(shift.id, 'cancelled_caregiver'), 'Shift cancelled for the caregiver')}>
+                <span className="row-icon">
+                  <Prohibit size={22} aria-hidden="true" />
+                </span>
+                <span className="row-body row-title">Cancel, caregiver called off</span>
                 {busy === 'cg' && <span className="spinner" />}
               </button>
             )}
@@ -556,7 +582,9 @@ function AdminSheet({ open, onClose, shift, now }: { open: boolean; onClose: () 
         )}
         {shift.status.startsWith('cancelled') && (
           <button className="row" onClick={() => act('re', () => setShiftStatus(shift.id, shift.caregiverId ? 'scheduled' : 'open'), 'Shift restored')}>
-            <Check size={20} aria-hidden="true" />
+            <span className="row-icon">
+              <ArrowCounterClockwise size={22} aria-hidden="true" />
+            </span>
             <span className="row-body row-title">Restore shift</span>
             {busy === 're' && <span className="spinner" />}
           </button>
@@ -568,34 +596,37 @@ function AdminSheet({ open, onClose, shift, now }: { open: boolean; onClose: () 
 
 function VisitSummary({ shift }: { shift: Shift }) {
   return (
-    <div className="section">
-      <h2 className="section-title">Visit notes</h2>
-      <div className="panel">
-        <dl className="kv">
+    <Section title="Visit notes">
+      <dl className="list kv">
+        <div>
           <dt>Mileage</dt>
           <dd className="num">{shift.mileage} mi</dd>
+        </div>
+        <div>
           <dt>Comments</dt>
           <dd>{shift.comments || <span className="muted">None</span>}</dd>
-          <dt>Changes</dt>
+        </div>
+        <div>
+          <dt>Change in condition</dt>
           <dd>{shift.conditions.length ? shift.conditions.join(', ') : <span className="muted">No changes noted</span>}</dd>
-        </dl>
-        {(shift.signature || shift.photo) && (
-          <div className="summary-media">
-            {shift.signature && (
-              <figure>
-                <img src={shift.signature} alt="Client signature" className="sig-img" />
-                <figcaption>Client signature</figcaption>
-              </figure>
-            )}
-            {shift.photo && (
-              <figure>
-                <img src={shift.photo} alt="Visit photo" className="photo-img" />
-                <figcaption>Photo</figcaption>
-              </figure>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      </dl>
+      {(shift.signature || shift.photo) && (
+        <div className="summary-media">
+          {shift.signature && (
+            <figure>
+              <img src={shift.signature} alt="Client signature" className="sig-img" />
+              <figcaption>Client signature</figcaption>
+            </figure>
+          )}
+          {shift.photo && (
+            <figure>
+              <img src={shift.photo} alt="Visit photo" className="photo-img" />
+              <figcaption>Photo</figcaption>
+            </figure>
+          )}
+        </div>
+      )}
+    </Section>
   )
 }

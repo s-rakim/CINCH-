@@ -14,16 +14,16 @@ export function deriveStatus(s: Shift, now: number): ShiftStatus {
   return s.status
 }
 
-export type Tone = 'info' | 'warn' | 'ok' | 'danger' | 'neutral' | 'open'
+export type Tone = 'info' | 'warn' | 'ok' | 'danger' | 'neutral' | 'accent'
 
 export const STATUS_META: Record<ShiftStatus, { label: string; tone: Tone }> = {
-  scheduled: { label: 'Scheduled', tone: 'info' },
-  in_progress: { label: 'In progress', tone: 'warn' },
+  scheduled: { label: 'Scheduled', tone: 'neutral' },
+  in_progress: { label: 'In progress', tone: 'info' },
   completed: { label: 'Completed', tone: 'ok' },
   missed_clock_in: { label: 'Missed clock-in', tone: 'danger' },
   missed_clock_out: { label: 'Missed clock-out', tone: 'danger' },
-  attention: { label: 'Late to clock in', tone: 'danger' },
-  open: { label: 'Open shift', tone: 'open' },
+  attention: { label: 'Late to clock in', tone: 'warn' },
+  open: { label: 'Open shift', tone: 'accent' },
   cancelled_client: { label: 'Cancelled by client', tone: 'neutral' },
   cancelled_caregiver: { label: 'Cancelled by caregiver', tone: 'neutral' },
   tentative: { label: 'Tentative', tone: 'neutral' },

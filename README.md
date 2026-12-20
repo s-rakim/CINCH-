@@ -25,16 +25,16 @@ Clock-in checks your real GPS against the client's address (500 ft by default). 
 ## What's in it
 
 **Caregiver**
-- Shifts: week strip with visit counts per day, agenda for the week, month view, banners for missed clock-outs and shifts that need confirming
-- Visit details: address with directions and call, office notes, entry instructions, time card with stamped in/out punches, task list
+- Schedule: week strip, agenda for the week with today's next visit opened in place (one tap to clock in), month view, banners for missed clock-outs and visits that need confirming
+- Visit details: address with directions and call, office notes, entry instructions, time record with stamped clock-in and clock-out, task list
 - Clock in: GPS check against the client's address, with a reason when you're outside the geofence or GPS is off
 - Tasks: done or not done, with a required reason for not done
 - Clock out: task check, mileage, comments, change in condition, optional photo, client signature, location check
-- Care plan, clients, client calendars, open shifts (request or withdraw, blocked if it overlaps your own visit), hours wanted and time off, training courses, tutorial
+- Care plan, clients, client calendars, open shifts (request or withdraw, blocked if it overlaps your own visit), hours wanted and time off, training courses, a four-step tour
 - Light and dark themes
 
 **Office**
-- Shift management by client or caregiver, week by week, with status and office filters and a "needs attention" shortcut
+- Schedule by client or caregiver, week by week, with status and office filters and a "needs attention" shortcut
 - Add or edit shifts: caregiver confirmation, all-day live-in, overnight, repeats daily, weekly or every other week, bill and pay rates, double-booking check
 - Assign open shifts from requests, cancel, restore, post as open, add missing clock-in or clock-out times
 - Approve or decline time off, with a warning when visits fall in the window
@@ -57,6 +57,12 @@ npx playwright install chromium   # once
 npm run build && npm run e2e      # walks the caregiver and office flows in a real browser
 ```
 
+The pictures on the tour are crops of the real screens. After changing a screen they show, run `npm run build && node scripts/tutorial-shots.mjs` and build again.
+
 ## Stack
 
-React, TypeScript, Vite, React Router, Lucide icons, Atkinson Hyperlegible Next, Capacitor. No UI kit: the design tokens are in `src/styles.css`.
+React, TypeScript, Vite, React Router, Phosphor icons, Atkinson Hyperlegible Next, Capacitor. No UI kit: the design tokens are in `src/styles.css`.
+
+## Design notes
+
+Built for home care aides checking their phone at a client's door, often in daylight, sometimes with gloves on. So the screens are plain lists on white, one wine accent for the thing to do next, and big touch targets. Navigation is a Material 3 bottom bar. Every text color was checked against its background in both themes (4.5:1 or better). The one flourish is the clock-in and clock-out stamp on a visit's time record, drawn like a punch on a paper time card.

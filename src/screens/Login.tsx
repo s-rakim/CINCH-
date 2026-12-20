@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { FormEvent } from 'react'
-import { ArrowLeft, Eye, EyeOff, Mail } from 'lucide-react'
+import { Eye, EyeSlash } from '@phosphor-icons/react'
 import { ApiError, checkEmail, requestPasswordReset, signIn } from '../lib/api'
 import { DEMO_PASSWORD } from '../lib/seed'
 import { Button, FieldError, Sheet } from '../components/ui'
@@ -77,34 +77,32 @@ export function Login() {
   return (
     <main className="login">
       <div className="login-brand">
-        <LogoMark size={56} />
-        <p className="wordmark">Cinch</p>
-        <p className="login-tag">Your visits, tasks and time card in one place.</p>
+        <LogoMark size={36} />
+        <span className="wordmark">Cinch</span>
       </div>
+      <h1 className="login-title">Sign in</h1>
 
       {step === 'email' ? (
         <form className="login-form" onSubmit={submitEmail} noValidate>
+          <p className="login-lede">Use the work email your agency has on file.</p>
           <div className="field">
             <label className="label" htmlFor="email">
               Work email
             </label>
-            <div className="input-affix">
-              <input
-                ref={emailRef}
-                id="email"
-                className="input"
-                type="email"
-                inputMode="email"
-                autoComplete="username"
-                spellCheck={false}
-                placeholder="name@agency.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-invalid={!!error}
-                aria-describedby={error ? errId : undefined}
-              />
-              <Mail className="affix" size={20} aria-hidden="true" />
-            </div>
+            <input
+              ref={emailRef}
+              id="email"
+              className="input"
+              type="email"
+              inputMode="email"
+              autoComplete="username"
+              spellCheck={false}
+              placeholder="name@agency.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={!!error}
+              aria-describedby={error ? errId : undefined}
+            />
             <FieldError id={errId}>{error}</FieldError>
           </div>
           <Button type="submit" size="lg" block loading={busy}>
@@ -113,26 +111,28 @@ export function Login() {
         </form>
       ) : (
         <form className="login-form" onSubmit={submitPassword} noValidate>
-          <button
-            type="button"
-            className="login-who"
-            onClick={() => {
-              setStep('email')
-              setPassword('')
-              setError(null)
-            }}
-          >
-            <ArrowLeft size={18} aria-hidden="true" />
-            <span>
-              <strong>Welcome back, {firstName}</strong>
-              <span>{email.trim().toLowerCase()}</span>
+          <div className="login-account">
+            <span className="login-account-text">
+              <span className="row-title">{firstName}</span>
+              <span className="row-sub">{email.trim().toLowerCase()}</span>
             </span>
-          </button>
+            <Button
+              variant="text"
+              size="sm"
+              onClick={() => {
+                setStep('email')
+                setPassword('')
+                setError(null)
+              }}
+            >
+              Change
+            </Button>
+          </div>
           <div className="field">
             <label className="label" htmlFor="password">
               Password
             </label>
-            <div className="input-affix">
+            <div className="affix">
               <input
                 ref={pwRef}
                 id="password"
@@ -144,28 +144,30 @@ export function Login() {
                 aria-invalid={!!error}
                 aria-describedby={error ? errId : undefined}
               />
-              <button type="button" className="affix-btn" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
-                {show ? <EyeOff size={20} /> : <Eye size={20} />}
+              <button type="button" className="affix-end" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
+                {show ? <EyeSlash size={22} /> : <Eye size={22} />}
               </button>
             </div>
             <FieldError id={errId}>{error}</FieldError>
           </div>
-          <label className="remember">
-            <input type="checkbox" className="switch" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          <label className="check-row is-bare">
+            <input type="checkbox" className="check" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
             <span>Keep me signed in on this phone</span>
           </label>
           <Button type="submit" size="lg" block loading={busy}>
             Sign in
           </Button>
-          <Button variant="ghost" block onClick={() => setResetOpen(true)}>
-            Forgot password
+          <Button variant="text" block onClick={() => setResetOpen(true)}>
+            Forgot password?
           </Button>
         </form>
       )}
 
-      <section className="demo-box" aria-labelledby="demo-h">
-        <h2 id="demo-h">Try the demo</h2>
-        <p>Sample data only. Both accounts use the password {DEMO_PASSWORD}.</p>
+      <section className="demo" aria-labelledby="demo-h">
+        <h2 id="demo-h">Just looking around?</h2>
+        <p>
+          Sign in to an account with sample data. The password for both is <span className="num">{DEMO_PASSWORD}</span>.
+        </p>
         <div className="demo-actions">
           <Button variant="secondary" onClick={() => fillDemo('maya@cinch.test')}>
             Caregiver

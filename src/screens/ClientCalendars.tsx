@@ -1,21 +1,18 @@
 import { useSearchParams } from 'react-router-dom'
-import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-react'
-import { deriveStatus, STATUS_META } from '../lib/shifts'
+import { CalendarX, CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { useDb, useNow, useSession } from '../lib/store'
 import { addDays, dayKey, fmtDate, fromDayKey, sameDay, startOfWeek } from '../lib/time'
-import { AppBar, Empty } from '../components/ui'
-import { ShiftCard } from '../components/ShiftCard'
-
-const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+import { AppBar, Empty, Section } from '../components/ui'
+import { VisitRow } from '../components/VisitRow'
+import { MonthGrid } from './Shifts'
 
 export function ClientCalendars() {
   const user = useSession()!
   const now = useNow()
   const [params, setParams] = useSearchParams()
   const clients = useDb((db) => {
-    if (user.role === 'admin') return db.clients
-    const ids = new Set(db.shifts.filter((s) => s.caregiverId === user.id).map((s) => s.clientId))
-    return db.clients.filter((c) => ids.has(c.id))
+    const list = user.role === 'admin' ? db.clients : db.clients.filter((c) => db.shifts.some((s) => s.caregiverId === user.id && s.clientId === c.id))
+    return [...list].sort((a, b) => a.lastName.localeCompare(b.lastName))
   })
   const clientId = params.get('client') ?? clients[0]?.id ?? ''
   const day = params.get('d') ? fromDayKey(params.get('d')!) : new Date(now)
@@ -30,8 +27,8 @@ export function ClientCalendars() {
   if (!clients.length) {
     return (
       <>
-        <AppBar title="Client calendars" />
-        <Empty icon={<CalendarX2 size={26} />} title="No client calendars yet">
+        <AppBar title="Client calendars" back="/more" />
+        <Empty icon={CalendarX} title="No client calendars yet">
           Calendars show up for clients you’re scheduled with.
         </Empty>
       </>
@@ -40,18 +37,18 @@ export function ClientCalendars() {
 
   const first = new Date(day.getFullYear(), day.getMonth(), 1)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(startOfWeek(first), i))
-  const forDay = shifts.filter((s) => sameDay(s.start, day))
+  const forDay = shifts.filter((s) => sameDay(s.start, day)).sort((a, b) => a.start.localeCompare(b.start))
   const label = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(first)
 
   return (
     <>
-      <AppBar title="Client calendars" />
+      <AppBar title="Client calendars" back />
       <main className="page">
-        <div className="section">
+        <div className="pad cal-pick">
           <label className="label" htmlFor="cal-client">
             Client
           </label>
-          <select id="cal-client" className="select" value={clientId} onChange={(e) => set({ client: e.target.value })} style={{ marginTop: '0.375rem' }}>
+          <select id="cal-client" className="select" value={clientId} onChange={(e) => set({ client: e.target.value })}>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.firstName} {c.lastName}
@@ -60,57 +57,36 @@ export function ClientCalendars() {
           </select>
         </div>
         <div className="month">
-          <div className="week-title">
-            <button className="icon-btn on-paper" onClick={() => set({ d: dayKey(new Date(first.getFullYear(), first.getMonth() - 1, 1)) })} aria-label="Previous month">
-              <ChevronLeft size={22} />
-            </button>
+          <div className="month-nav">
             <h2 aria-live="polite">{label}</h2>
-            <button className="icon-btn on-paper" onClick={() => set({ d: dayKey(new Date(first.getFullYear(), first.getMonth() + 1, 1)) })} aria-label="Next month">
-              <ChevronRight size={22} />
+            <button className="icon-btn" onClick={() => set({ d: dayKey(new Date(first.getFullYear(), first.getMonth() - 1, 1)) })} aria-label="Previous month">
+              <CaretLeft size={20} />
+            </button>
+            <button className="icon-btn" onClick={() => set({ d: dayKey(new Date(first.getFullYear(), first.getMonth() + 1, 1)) })} aria-label="Next month">
+              <CaretRight size={20} />
             </button>
           </div>
-          <div className="month-grid" role="grid" aria-label={label}>
-            {DOW.map((d, i) => (
-              <span key={i} className="month-dow" role="columnheader">
-                {d}
-              </span>
-            ))}
-            {cells.map((d) => {
-              const list = shifts.filter((s) => sameDay(s.start, d))
-              const out = d.getMonth() !== first.getMonth()
-              return (
-                <button
-                  key={dayKey(d)}
-                  role="gridcell"
-                  className={`month-cell ${out ? 'is-out' : ''} ${sameDay(d, new Date(now)) ? 'is-today' : ''} ${sameDay(d, day) ? 'is-selected' : ''}`}
-                  onClick={() => set({ d: dayKey(d) })}
-                  aria-label={`${fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length === 0 ? 'no visits' : list.length === 1 ? '1 visit' : `${list.length} visits`}`}
-                >
-                  <span className="num">{d.getDate()}</span>
-                  <span className="cal-ticks" aria-hidden="true">
-                    {list.slice(0, 3).map((s) => (
-                      <i key={s.id} className={`tone-${STATUS_META[deriveStatus(s, now)].tone}`} />
-                    ))}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+          <MonthGrid
+            label={label}
+            first={first}
+            cells={cells}
+            now={now}
+            selected={day}
+            count={(d) => shifts.filter((s) => sameDay(s.start, d) && !s.status.startsWith('cancelled')).length}
+            onPick={(d) => set({ d: dayKey(d) })}
+          />
         </div>
-        <div className="section">
-          <h2 className="section-title">{fmtDate(day, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
+        <Section title={fmtDate(day, { weekday: 'long', month: 'long', day: 'numeric' })}>
           {forDay.length === 0 ? (
-            <div className="panel">
-              <p className="prose">No visits this day.</p>
-            </div>
+            <p className="prose muted">No visits this day.</p>
           ) : (
-            <div className="card-stack">
+            <div className="list">
               {forDay.map((s) => (
-                <ShiftCard key={s.id} shift={s} to={`/shifts/${s.id}`} show="caregiver" />
+                <VisitRow key={s.id} shift={s} to={`/shifts/${s.id}`} show="caregiver" />
               ))}
             </div>
           )}
-        </div>
+        </Section>
       </main>
     </>
   )

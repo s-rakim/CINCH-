@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react'
-import { CheckCircle2, LocateFixed, MapPinOff, Navigation } from 'lucide-react'
+import { CheckCircle, GpsSlash, NavigationArrow } from '@phosphor-icons/react'
 import { distanceFt, fmtDistance, getPosition } from '../lib/geo'
 import type { GeoResult } from '../lib/geo'
 import { CLOCK_REASONS } from '../lib/shifts'
@@ -57,13 +57,13 @@ export function LocationPanel({
 
   if (state.phase === 'locating') {
     return (
-      <div className="locate is-locating" role="status">
-        <span className="locate-ring" aria-hidden="true">
-          <LocateFixed size={22} />
+      <div className="locate" role="status">
+        <span className="locate-icon">
+          <span className="spinner" aria-hidden="true" />
         </span>
-        <div>
+        <div className="locate-text">
           <strong>Finding your location…</strong>
-          <span>Checking you’re at {client.address}</span>
+          <span>Checking that you’re at {client.address}</span>
         </div>
       </div>
     )
@@ -73,11 +73,11 @@ export function LocationPanel({
   return (
     <>
       {inside ? (
-        <div className="locate tone-ok" role="status">
-          <span className="locate-ring" aria-hidden="true">
-            <CheckCircle2 size={22} />
+        <div className="locate" role="status">
+          <span className="locate-icon tone-ok">
+            <CheckCircle size={24} weight="fill" aria-hidden="true" />
           </span>
-          <div>
+          <div className="locate-text">
             <strong>You’re at {client.firstName}’s home</strong>
             <span className="num">
               {fmtDistance(distance!)} from {client.address}
@@ -85,33 +85,33 @@ export function LocationPanel({
           </div>
         </div>
       ) : (
-        <div className="locate tone-warn" role="status">
-          <span className="locate-ring" aria-hidden="true">
-            {geo.ok ? <Navigation size={22} /> : <MapPinOff size={22} />}
+        <div className="locate" role="status">
+          <span className="locate-icon tone-warn">
+            {geo.ok ? <NavigationArrow size={24} weight="fill" aria-hidden="true" /> : <GpsSlash size={24} weight="fill" aria-hidden="true" />}
           </span>
-          <div>
+          <div className="locate-text">
             <strong>
               {geo.ok
-                ? `You’re ${fmtDistance(distance!)} away`
+                ? `You’re ${fmtDistance(distance!)} from ${client.firstName}’s home`
                 : geo.reason === 'denied'
-                  ? 'Location is turned off for Cinch'
-                  : 'Couldn’t get your location'}
+                  ? 'Location is off for Cinch'
+                  : 'Couldn’t find your location'}
             </strong>
             <span>
               {geo.ok
-                ? `Clocking ${verb} works within ${fmtDistance(geofence)} of ${client.address}. You can still clock ${verb} with a reason.`
+                ? `Clocking ${verb} at the address works within ${fmtDistance(geofence)}. You can still clock ${verb} here with a reason.`
                 : geo.reason === 'denied'
-                  ? 'Allow location in your phone’s settings, or clock in with a reason.'
-                  : 'Step outside or near a window and try again, or continue with a reason.'}
+                  ? `Turn on location for Cinch in your phone’s settings, or clock ${verb} with a reason.`
+                  : `Move near a window and check again, or clock ${verb} with a reason.`}
             </span>
             <button className="link-btn" onClick={run}>
-              Check location again
+              Check again
             </button>
           </div>
         </div>
       )}
       {!inside && (
-        <div className="field" style={{ marginTop: '1rem' }}>
+        <div className="field locate-reason">
           <label className="label" htmlFor={id}>
             Reason for clocking {verb} here
           </label>

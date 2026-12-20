@@ -81,8 +81,8 @@ export function ShiftForm() {
   return (
     <>
       <AppBar title={id ? 'Edit shift' : 'Add shift'} back />
-      <main className="page has-dock form-page">
-        <fieldset className="fcard">
+      <main className="page with-dock form-page">
+        <fieldset className="fsec">
           <legend>Client</legend>
           <label className="sr-only" htmlFor="f-client">
             Client
@@ -98,7 +98,7 @@ export function ShiftForm() {
           <FieldError id="e-client">{errors.client}</FieldError>
         </fieldset>
 
-        <fieldset className="fcard">
+        <fieldset className="fsec">
           <legend>Caregiver</legend>
           <label className="sr-only" htmlFor="f-cg">
             Caregiver
@@ -113,14 +113,14 @@ export function ShiftForm() {
           </select>
           <FieldError id="e-cg">{errors.caregiver}</FieldError>
           {caregiverId && (
-            <label className="check-row bare">
+            <label className="check-row is-bare">
               <input type="checkbox" className="check" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
               <span>Ask the caregiver to confirm</span>
             </label>
           )}
         </fieldset>
 
-        <fieldset className="fcard">
+        <fieldset className="fsec">
           <legend>Time</legend>
           <div className="field">
             <label className="label" htmlFor="f-date">
@@ -128,7 +128,7 @@ export function ShiftForm() {
             </label>
             <input id="f-date" className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
-          <label className="check-row bare">
+          <label className="check-row is-bare">
             <input type="checkbox" className="check" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
             <span>All day (live-in)</span>
           </label>
@@ -148,7 +148,7 @@ export function ShiftForm() {
               </div>
             </div>
           )}
-          <p className="hint num">
+          <p className="hint field-hint num">
             {fmtHours(hours)}
             {overnight && ', ends the next morning'}
           </p>
@@ -156,7 +156,7 @@ export function ShiftForm() {
         </fieldset>
 
         {!id && (
-          <fieldset className="fcard">
+          <fieldset className="fsec">
             <legend>Repeats</legend>
             <label className="sr-only" htmlFor="f-rec">
               Repeats
@@ -168,7 +168,7 @@ export function ShiftForm() {
               <option value="biweekly">Every other week</option>
             </select>
             {recurrence !== 'none' && (
-              <div className="field" style={{ marginTop: '1rem' }}>
+              <div className="field">
                 <label className="label" htmlFor="f-until">
                   Repeat until
                 </label>
@@ -179,7 +179,7 @@ export function ShiftForm() {
           </fieldset>
         )}
 
-        <fieldset className="fcard">
+        <fieldset className="fsec">
           <legend>Billing and pay</legend>
           <div className="field">
             <label className="label" htmlFor="f-bm">
@@ -191,13 +191,13 @@ export function ShiftForm() {
               <option>Live-in</option>
             </select>
           </div>
-          <div className="two-col" style={{ marginTop: '1rem' }}>
+          <div className="two-col">
             <div className="field">
               <label className="label" htmlFor="f-br">
                 Bill rate
               </label>
-              <div className="input-affix prefix">
-                <span className="prefix-sym">$</span>
+              <div className="affix has-start">
+                <span className="affix-start">$</span>
                 <input id="f-br" className="input num" inputMode="decimal" value={billRate} onChange={(e) => setBillRate(e.target.value.replace(/[^\d.]/g, ''))} aria-invalid={!!errors.rate} />
               </div>
             </div>
@@ -205,22 +205,22 @@ export function ShiftForm() {
               <label className="label" htmlFor="f-pr">
                 Pay rate
               </label>
-              <div className="input-affix prefix">
-                <span className="prefix-sym">$</span>
+              <div className="affix has-start">
+                <span className="affix-start">$</span>
                 <input id="f-pr" className="input num" inputMode="decimal" value={payRate} onChange={(e) => setPayRate(e.target.value.replace(/[^\d.]/g, ''))} aria-invalid={!!errors.rate} />
               </div>
             </div>
           </div>
-          <p className="hint">{billMethod === 'Hourly' ? 'Per hour.' : billMethod === 'Per visit' ? 'Flat amount for the visit.' : 'Per day.'}</p>
+          <p className="hint field-hint">{billMethod === 'Hourly' ? 'Both rates are per hour.' : billMethod === 'Per visit' ? 'Both rates are a flat amount for the visit.' : 'Both rates are per day.'}</p>
           <FieldError id="e-rate">{errors.rate}</FieldError>
         </fieldset>
 
-        <fieldset className="fcard">
+        <fieldset className="fsec">
           <legend>Note for the caregiver</legend>
           <label className="sr-only" htmlFor="f-ins">
             Note for the caregiver
           </label>
-          <textarea id="f-ins" className="textarea" value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Pick up the prescription from Riverside Pharmacy on the way." />
+          <textarea id="f-ins" className="textarea" value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Pick up her refill at the Kroger pharmacy on Morse Rd on the way" />
         </fieldset>
         {errors.form && <FieldError id="e-form">{errors.form}</FieldError>}
       </main>

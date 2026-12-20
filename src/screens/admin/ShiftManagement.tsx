@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus, SearchX, SlidersHorizontal } from 'lucide-react'
+import { CalendarBlank, CaretDown, CaretLeft, CaretRight, Check, FunnelSimple, Plus, Warning } from '@phosphor-icons/react'
 import { adminLabel, deriveStatus, FILTER_STATUSES } from '../../lib/shifts'
 import { useDb, useNow } from '../../lib/store'
 import { addDays, dayKey, fmtDate, fromDayKey, startOfWeek } from '../../lib/time'
 import type { Shift, ShiftStatus } from '../../lib/types'
 import { AppBar, Button, Empty, Sheet } from '../../components/ui'
-import { ShiftCard } from '../../components/ShiftCard'
+import { VisitRow } from '../../components/VisitRow'
 
 const ATTENTION: ShiftStatus[] = ['missed_clock_in', 'missed_clock_out', 'attention', 'pending_confirmation']
 
@@ -75,28 +75,21 @@ export function ShiftManagement() {
 
   return (
     <>
-      <AppBar
-        title="Shift management"
-        actions={
-          <Link className="icon-btn" to={`/manage/new?d=${dayKey(weekStart.getTime() > now ? weekStart : new Date(now))}`} aria-label="Add shift">
-            <Plus size={24} />
-          </Link>
-        }
-      />
+      <AppBar title="Schedule" flat />
       <div className="mgmt-tools">
-        <div className="week-title compact">
-          <button className="icon-btn on-paper" onClick={() => set({ w: dayKey(addDays(weekStart, -7)) })} aria-label="Previous week">
-            <ChevronLeft size={22} />
-          </button>
+        <div className="weekbar-nav">
           <h2 className="num" aria-live="polite">
             {fmtDate(weekStart, { month: 'short', day: 'numeric' })} – {fmtDate(addDays(weekStart, 6), { month: 'short', day: 'numeric' })}
           </h2>
-          <button className="icon-btn on-paper" onClick={() => set({ w: dayKey(addDays(weekStart, 7)) })} aria-label="Next week">
-            <ChevronRight size={22} />
+          <button className="icon-btn" onClick={() => set({ w: dayKey(addDays(weekStart, -7)) })} aria-label="Previous week">
+            <CaretLeft size={20} />
+          </button>
+          <button className="icon-btn" onClick={() => set({ w: dayKey(addDays(weekStart, 7)) })} aria-label="Next week">
+            <CaretRight size={20} />
           </button>
         </div>
         <div className="mgmt-row">
-          <div className="segmented small" role="group" aria-label="Group by">
+          <div className="segmented is-small" role="group" aria-label="Group by">
             <button aria-pressed={by === 'client'} onClick={() => set({ by: null, open: null })}>
               By client
             </button>
@@ -104,51 +97,72 @@ export function ShiftManagement() {
               By caregiver
             </button>
           </div>
-          <Button variant="secondary" onClick={() => setFilterOpen(true)} aria-label={activeFilters ? `Filter, ${activeFilters} active` : 'Filter'}>
-            <SlidersHorizontal size={18} aria-hidden="true" />
-            Filter
-            {activeFilters > 0 && <span className="filter-count num">{activeFilters}</span>}
-          </Button>
+          <button className="chip filter-btn" data-on={activeFilters > 0} onClick={() => setFilterOpen(true)} aria-label={activeFilters ? `Filter, ${activeFilters} on` : 'Filter'}>
+            <FunnelSimple size={18} aria-hidden="true" />
+            <span className="filter-label">Filter</span>
+            {activeFilters > 0 && <span className="num">{activeFilters}</span>}
+          </button>
         </div>
-        <p className="mgmt-sum num">
-          <span>
+        <div className="mgmt-sum">
+          <span className="num">
             {filtered.length === 1 ? '1 shift' : `${filtered.length} shifts`}
             {activeFilters > 0 && ` of ${inWeek.length}`}
           </span>
           {needAttention > 0 && (
-            <button className={`attn-chip ${attentionOnly ? 'is-on' : ''}`} onClick={() => set({ st: attentionOnly ? null : ATTENTION.join(',') })} aria-pressed={attentionOnly}>
-              {needAttention === 1 ? '1 needs attention' : `${needAttention} need attention`}
+            <button className="chip attn" onClick={() => set({ st: attentionOnly ? null : ATTENTION.join(',') })} aria-pressed={attentionOnly}>
+              {attentionOnly ? <Check size={16} weight="bold" aria-hidden="true" /> : <Warning size={16} weight="fill" aria-hidden="true" className="tone-warn" />}
+              <span className="num">{needAttention === 1 ? '1 needs attention' : `${needAttention} need attention`}</span>
             </button>
           )}
-        </p>
+        </div>
       </div>
-      <main className="page">
+      <main className="page with-fab">
         {sorted.length === 0 ? (
           activeFilters ? (
-            <Empty icon={<SearchX size={26} />} title="No shifts match these filters" action={<Button variant="secondary" onClick={() => set({ st: null, loc: null })}>Clear filters</Button>} />
+            <Empty
+              icon={FunnelSimple}
+              title="No shifts match these filters"
+              action={
+                <Button variant="secondary" onClick={() => set({ st: null, loc: null })}>
+                  Clear filters
+                </Button>
+              }
+            />
           ) : (
-            <Empty icon={<SearchX size={26} />} title="Nothing scheduled this week" action={<Link className="btn btn-primary" to="/manage/new">Add shift</Link>} />
+            <Empty icon={CalendarBlank} title="Nothing scheduled this week">
+              Add a shift, or move to another week.
+            </Empty>
           )
         ) : (
-          <div className="accordion">
+          <div className="groups">
             {sorted.map(([k, g]) => {
               const open = expanded.has(k)
               const flags = g.shifts.filter((s) => ATTENTION.includes(deriveStatus(s, now))).length
               return (
-                <section className={`acc ${open ? 'is-open' : ''}`} key={k}>
+                <section className={`group ${open ? 'is-open' : ''}`} key={k}>
                   <h2>
-                    <button className="acc-head" aria-expanded={open} onClick={() => toggleGroup(k)}>
-                      <span className="acc-name">{g.name}</span>
-                      {flags > 0 && <span className="acc-flag num">{flags === 1 ? '1 needs attention' : `${flags} need attention`}</span>}
-                      <span className="acc-count num">{g.shifts.length}</span>
-                      <ChevronDown size={20} className="acc-chev" aria-hidden="true" />
+                    <button className="group-head" aria-expanded={open} onClick={() => toggleGroup(k)}>
+                      <span className="group-text">
+                        <span className="group-name">{g.name}</span>
+                        <span className="group-sub num">
+                          {g.shifts.length === 1 ? '1 shift' : `${g.shifts.length} shifts`}
+                          {flags > 0 && (
+                            <span className="tone-warn">
+                              , {flags === 1 ? '1 needs attention' : `${flags} need attention`}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      <CaretDown size={20} className="group-caret" aria-hidden="true" />
                     </button>
                   </h2>
                   {open && (
-                    <div className="acc-body card-stack">
-                      {g.shifts.map((s) => (
-                        <ShiftCard key={s.id} shift={s} to={`/shifts/${s.id}`} show={by === 'client' ? 'caregiver' : 'client'} dated />
-                      ))}
+                    <div className="list">
+                      {g.shifts
+                        .sort((a, b) => a.start.localeCompare(b.start))
+                        .map((s) => (
+                          <VisitRow key={s.id} shift={s} to={`/shifts/${s.id}`} show={by === 'client' ? 'caregiver' : 'client'} dated hideStatus={k === 'none' ? 'open' : undefined} />
+                        ))}
                     </div>
                   )}
                 </section>
@@ -157,6 +171,10 @@ export function ShiftManagement() {
           </div>
         )}
       </main>
+      <Link className="fab" to={`/manage/new?d=${dayKey(weekStart.getTime() > now ? weekStart : new Date(now))}`}>
+        <Plus size={24} aria-hidden="true" />
+        Add shift
+      </Link>
       <FilterSheet
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
@@ -222,14 +240,14 @@ function FilterSheet({
     >
       <fieldset className="fs">
         <legend>Status</legend>
-        <div className="chip-grid">
+        <div className="chips">
           <button className="chip" aria-pressed={all} onClick={() => setSt(all ? [] : [...FILTER_STATUSES])}>
-            <span className="tick">{all && <Check size={12} strokeWidth={3} />}</span>
-            Select all
+            {all && <Check size={16} weight="bold" aria-hidden="true" />}
+            Every status
           </button>
           {FILTER_STATUSES.map((s) => (
             <button key={s} className="chip" aria-pressed={st.includes(s)} onClick={() => setSt(flip(st, s))}>
-              <span className="tick">{st.includes(s) && <Check size={12} strokeWidth={3} />}</span>
+              {st.includes(s) && <Check size={16} weight="bold" aria-hidden="true" />}
               {adminLabel(s)}
             </button>
           ))}
@@ -237,16 +255,16 @@ function FilterSheet({
       </fieldset>
       <fieldset className="fs">
         <legend>Office</legend>
-        <div className="chip-grid">
+        <div className="chips">
           {locations.map((l) => (
             <button key={l.id} className="chip" aria-pressed={lc.includes(l.id)} onClick={() => setLc(flip(lc, l.id))}>
-              <span className="tick">{lc.includes(l.id) && <Check size={12} strokeWidth={3} />}</span>
+              {lc.includes(l.id) && <Check size={16} weight="bold" aria-hidden="true" />}
               {l.name}
             </button>
           ))}
         </div>
       </fieldset>
-      <p className="hint">Nothing selected shows everything.</p>
+      <p className="hint">With nothing picked, every shift shows.</p>
     </Sheet>
   )
 }

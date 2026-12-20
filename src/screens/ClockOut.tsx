@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Camera, Car, ClipboardList, ImagePlus, Info, MessageSquareText, ShieldAlert, Signature, SquareCheckBig, Trash2 } from 'lucide-react'
+import { CalendarX, Camera, ClipboardText, ClockCountdown, Trash } from '@phosphor-icons/react'
 import { ApiError, clockOut } from '../lib/api'
 import { CONDITIONS } from '../lib/shifts'
 import { useDb, useNow } from '../lib/store'
@@ -66,7 +66,7 @@ export function ClockOut() {
       <>
         <AppBar title="Clock out" back />
         <Empty
-          icon={<Info size={26} />}
+          icon={ClockCountdown}
           title={shift.clockOut ? `You clocked out at ${fmtTime(shift.clockOut.at)}` : 'You haven’t clocked in yet'}
           action={
             <Link className="btn btn-primary" to={`/shifts/${shift.id}`} replace>
@@ -88,7 +88,7 @@ export function ClockOut() {
     const miles = mileage.trim() === '' ? 0 : Number(mileage)
     if (Number.isNaN(miles) || miles < 0 || miles > 500) e.mileage = 'Enter miles between 0 and 500, or leave it blank for none.'
     if (check.state.phase === 'done' && !check.state.inside && !reason) e.reason = 'Pick a reason for clocking out away from the address.'
-    if (!signature && !cantSign) e.signature = `Ask ${client!.firstName} to sign, or check that they couldn’t.`
+    if (!signature && !cantSign) e.signature = `Ask ${client!.firstName} to sign, or check the box if they couldn’t.`
     setErrors(e)
     const first = (['tasks', 'mileage', 'reason', 'signature'] as const).find((k) => e[k])
     if (first) {
@@ -122,37 +122,37 @@ export function ClockOut() {
         sub={`${client.firstName} ${client.lastName}`}
         back
         actions={
-          <Link className="bar-action" to={`/shifts/${shift.id}/care-plan`}>
-            <ClipboardList size={20} aria-hidden="true" />
-            <span>Care plan</span>
+          <Link className="icon-btn" to={`/shifts/${shift.id}/care-plan`} aria-label="Care plan">
+            <ClipboardText size={24} />
           </Link>
         }
       />
-      <main className="page has-dock clockout">
-        <section className="co-section" ref={refs.tasks} aria-labelledby="co-tasks">
-          <h2 id="co-tasks" className="co-title">
-            <SquareCheckBig size={20} aria-hidden="true" /> Tasks
+      <main className="page with-dock clockout">
+        <section className="section is-first" ref={refs.tasks} aria-labelledby="co-tasks">
+          <h2 id="co-tasks" className="section-head">
+            <span>Tasks</span>
+            <span className="aside num">
+              {done} done, {notDone} not done{todo.length > 0 && `, ${todo.length} left`}
+            </span>
           </h2>
-          <p className="co-tally num">
-            <span className={`tally ${done ? 'ok' : ''}`}>{done} done</span>
-            <span className={`tally ${notDone ? 'danger' : ''}`}>{notDone} not done</span>
-            {todo.length > 0 && <span className="tally">{todo.length} left</span>}
-          </p>
-          <div className="panel">
+          <div className="list">
             {shift.tasks.map((t) => (
               <TaskRow key={t.id} task={t} onOpen={() => setTask(t)} />
             ))}
           </div>
-          <FieldError id="e-tasks">{errors.tasks}</FieldError>
+          {errors.tasks && todo.length > 0 && (
+            <div className="pad">
+              <FieldError id="e-tasks">{errors.tasks}</FieldError>
+            </div>
+          )}
         </section>
 
-        <section className="co-section" ref={refs.mileage}>
-          <h2 className="co-title">
-            <Car size={20} aria-hidden="true" />
-            <label htmlFor={ids.mileage}>Mileage</label>
-          </h2>
-          <p className="hint">Miles driven for {client.firstName} during this visit, like errands or appointments.</p>
-          <div className="input-affix" style={{ maxWidth: '12rem' }}>
+        <section className="section pad" ref={refs.mileage}>
+          <label className="label" htmlFor={ids.mileage}>
+            Mileage
+          </label>
+          <p className="hint field-hint-top">Miles you drove for {client.firstName} during the visit, like errands or appointments.</p>
+          <div className="affix mileage">
             <input
               id={ids.mileage}
               className="input num"
@@ -164,16 +164,15 @@ export function ClockOut() {
               aria-invalid={!!errors.mileage}
               aria-describedby={errors.mileage ? 'e-mileage' : undefined}
             />
-            <span className="affix">mi</span>
+            <span className="affix-end">mi</span>
           </div>
           <FieldError id="e-mileage">{errors.mileage}</FieldError>
         </section>
 
-        <section className="co-section">
-          <h2 className="co-title">
-            <MessageSquareText size={20} aria-hidden="true" />
-            <label htmlFor={ids.comments}>General comments</label>
-          </h2>
+        <section className="section pad">
+          <label className="label" htmlFor={ids.comments}>
+            Comments <span className="opt">(optional)</span>
+          </label>
           <textarea
             id={ids.comments}
             className="textarea"
@@ -183,12 +182,12 @@ export function ClockOut() {
           />
         </section>
 
-        <section className="co-section" aria-labelledby="co-cond">
-          <h2 id="co-cond" className="co-title">
-            <ShieldAlert size={20} aria-hidden="true" /> Change in condition
+        <section className="section" aria-labelledby="co-cond">
+          <h2 id="co-cond" className="section-head">
+            Change in condition
           </h2>
-          <p className="hint">Check anything that’s different from {client.firstName}’s usual. Call the office for anything urgent.</p>
-          <div className="panel">
+          <p className="hint pad section-hint">Check anything that isn’t usual for {client.firstName}. Call the office about anything urgent.</p>
+          <div className="list">
             <label className="check-row">
               <input
                 type="checkbox"
@@ -199,9 +198,7 @@ export function ClockOut() {
                   if (e.target.checked) setConditions([])
                 }}
               />
-              <span>
-                <strong>No changes noted</strong>
-              </span>
+              <span>No changes noted</span>
             </label>
             {CONDITIONS.map((c) => (
               <label className={`check-row ${noChange ? 'is-muted' : ''}`} key={c}>
@@ -218,24 +215,22 @@ export function ClockOut() {
           </div>
         </section>
 
-        <section className="co-section">
-          <h2 className="co-title">
-            <Camera size={20} aria-hidden="true" /> Photo <span className="optional">Optional</span>
+        <section className="section pad" aria-labelledby="co-photo">
+          <h2 id="co-photo" className="label">
+            Photo <span className="opt">(optional)</span>
           </h2>
+          <p className="hint field-hint-top">A wound, a hazard or a receipt. Keep the client’s face out of it.</p>
           {photo ? (
             <div className="photo-preview">
               <img src={photo} alt="Photo attached to this visit" />
-              <Button variant="danger" onClick={() => setPhoto(null)}>
-                <Trash2 size={18} aria-hidden="true" /> Remove photo
+              <Button variant="secondary" size="sm" onClick={() => setPhoto(null)}>
+                <Trash size={18} aria-hidden="true" /> Remove photo
               </Button>
             </div>
           ) : (
-            <label className="photo-drop" htmlFor={ids.photo}>
-              <ImagePlus size={22} aria-hidden="true" />
-              <span>
-                <strong>Add a photo</strong>
-                <span>A wound, a hazard, a receipt. Don’t photograph the client’s face.</span>
-              </span>
+            <label className="btn btn-secondary photo-add" htmlFor={ids.photo}>
+              <Camera size={20} aria-hidden="true" />
+              Add photo
               <input
                 id={ids.photo}
                 type="file"
@@ -252,24 +247,27 @@ export function ClockOut() {
           )}
         </section>
 
-        <section className="co-section" ref={refs.signature} aria-labelledby="co-sig">
-          <h2 id="co-sig" className="co-title">
-            <Signature size={20} aria-hidden="true" /> {client.firstName}’s signature
+        <section className="section pad" ref={refs.signature} aria-labelledby="co-sig">
+          <h2 id="co-sig" className="label">
+            {client.firstName}’s signature
           </h2>
           {!cantSign && <SignaturePad label={`${client.firstName}’s signature`} onChange={setSignature} />}
-          <label className="check-row bare">
+          <label className="check-row is-bare">
             <input type="checkbox" className="check" checked={cantSign} onChange={(e) => setCantSign(e.target.checked)} />
             <span>{client.firstName} couldn’t sign today</span>
           </label>
           <FieldError id="e-sig">{errors.signature}</FieldError>
         </section>
 
-        <section className="co-section" ref={refs.reason} aria-label="Location">
+        <section className="section pad" ref={refs.reason} aria-labelledby="co-loc">
+          <h2 id="co-loc" className="label">
+            Location
+          </h2>
           <LocationPanel client={client} check={check} reason={reason} setReason={setReason} error={errors.reason} verb="out" />
         </section>
 
         {errors.form && (
-          <div className="co-section">
+          <div className="section pad">
             <FieldError id="e-form">{errors.form}</FieldError>
           </div>
         )}
@@ -291,7 +289,7 @@ function Missing() {
   return (
     <>
       <AppBar title="Clock out" back />
-      <Empty icon={<Info size={26} />} title="This visit isn’t on the schedule anymore" action={<Link className="btn btn-primary" to="/">Back to shifts</Link>} />
+      <Empty icon={CalendarX} title="This visit isn’t on the schedule anymore" action={<Link className="btn btn-primary" to="/">Back to schedule</Link>} />
     </>
   )
 }

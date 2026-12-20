@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Plane } from 'lucide-react'
+import { AirplaneTilt, Check, Warning, X } from '@phosphor-icons/react'
 import { decideTimeOff } from '../../lib/api'
 import { useDb } from '../../lib/store'
 import { dayKey, fmtDate } from '../../lib/time'
 import type { TimeOff } from '../../lib/types'
-import { AppBar, Avatar, Button, Empty, useToast } from '../../components/ui'
+import { AppBar, Button, Empty, Section, useToast } from '../../components/ui'
 
 export function TimeOffRequests() {
   const requests = useDb((db) => [...db.timeOff].sort((a, b) => a.start.localeCompare(b.start)))
@@ -12,39 +12,40 @@ export function TimeOffRequests() {
   const decided = requests.filter((r) => r.status !== 'pending')
   return (
     <>
-      <AppBar title="Time-off requests" />
-      <main className="page">
+      <AppBar title="Time off" />
+      <main className="page with-nav">
         {requests.length === 0 && (
-          <Empty icon={<Plane size={26} />} title="No time-off requests">
+          <Empty icon={AirplaneTilt} title="No time-off requests">
             Requests from caregivers show up here for you to approve.
           </Empty>
         )}
+        {requests.length > 0 && pending.length === 0 && (
+          <p className="page-lede pad">Nothing waiting on you. New requests show up at the top.</p>
+        )}
         {pending.length > 0 && (
-          <div className="section">
-            <h2 className="section-title">Waiting on you</h2>
-            <div className="card-stack">
+          <Section title="Waiting on you" aside={pending.length}>
+            <div className="list">
               {pending.map((r) => (
                 <Request key={r.id} r={r} />
               ))}
             </div>
-          </div>
+          </Section>
         )}
         {decided.length > 0 && (
-          <div className="section">
-            <h2 className="section-title">Decided</h2>
-            <div className="panel">
+          <Section title="Decided">
+            <div className="list">
               {decided.map((r) => (
-                <Request key={r.id} r={r} flat />
+                <Request key={r.id} r={r} />
               ))}
             </div>
-          </div>
+          </Section>
         )}
       </main>
     </>
   )
 }
 
-function Request({ r, flat }: { r: TimeOff; flat?: boolean }) {
+function Request({ r }: { r: TimeOff }) {
   const user = useDb((db) => db.users.find((u) => u.id === r.userId))
   const clash = useDb((db) => db.shifts.filter((s) => s.caregiverId === r.userId && s.start < r.end && s.end > r.start && !s.status.startsWith('cancelled')).length)
   const [busy, setBusy] = useState<string | null>(null)
@@ -56,35 +57,37 @@ function Request({ r, flat }: { r: TimeOff; flat?: boolean }) {
     await decideTimeOff(r.id, s)
     toast(`${s === 'approved' ? 'Approved' : 'Declined'} ${user.firstName}’s time off`)
   }
+  const pending = r.status === 'pending'
   return (
-    <div className={flat ? 'req-flat' : 'panel req'}>
-      <div className="row req-head">
-        <Avatar first={user.firstName} last={user.lastName} seed={user.id} />
-        <span className="row-body">
-          <span className="row-title">
-            {user.firstName} {user.lastName}
-          </span>
-          <span className="row-meta num">{range}</span>
-          {r.reason && <span className="row-meta">“{r.reason}”</span>}
-          {flat && <span className={`badge tone-${r.status === 'approved' ? 'ok' : 'danger'}`}>{r.status === 'approved' ? 'Approved' : 'Declined'}</span>}
+    <div className="request">
+      <div className="request-text">
+        <span className="row-title">
+          {user.firstName} {user.lastName}
         </span>
+        <span className="row-sub num">{range}</span>
+        {r.reason && <span className="request-reason">“{r.reason}”</span>}
+        {pending && clash > 0 && (
+          <span className="status tone-warn">
+            <Warning size={16} weight="fill" aria-hidden="true" />
+            {clash === 1 ? '1 visit in this window needs cover' : `${clash} visits in this window need cover`}
+          </span>
+        )}
+        {!pending && (
+          <span className={`status ${r.status === 'approved' ? 'tone-ok' : 'tone-danger'}`}>
+            {r.status === 'approved' ? <Check size={16} weight="bold" aria-hidden="true" /> : <X size={16} weight="bold" aria-hidden="true" />}
+            {r.status === 'approved' ? 'Approved' : 'Declined'}
+          </span>
+        )}
       </div>
-      {!flat && (
-        <>
-          {clash > 0 && (
-            <p className="req-clash">
-              {clash === 1 ? '1 scheduled visit falls' : `${clash} scheduled visits fall`} in this window and will need cover.
-            </p>
-          )}
-          <div className="req-actions">
-            <Button variant="secondary" loading={busy === 'declined'} onClick={() => decide('declined')}>
-              Decline
-            </Button>
-            <Button loading={busy === 'approved'} onClick={() => decide('approved')}>
-              Approve
-            </Button>
-          </div>
-        </>
+      {pending && (
+        <div className="request-actions">
+          <Button variant="secondary" size="sm" loading={busy === 'declined'} onClick={() => decide('declined')}>
+            Decline
+          </Button>
+          <Button size="sm" loading={busy === 'approved'} onClick={() => decide('approved')}>
+            Approve
+          </Button>
+        </div>
       )}
     </div>
   )

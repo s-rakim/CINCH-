@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Eraser } from 'lucide-react'
+import { Eraser } from '@phosphor-icons/react'
 
 /** Finger/stylus signature on a canvas. Emits a PNG data URL, or null when cleared. */
 export function SignaturePad({ onChange, label }: { onChange: (dataUrl: string | null) => void; label: string }) {
@@ -89,7 +89,7 @@ export function SignaturePad({ onChange, label }: { onChange: (dataUrl: string |
           drawing.current = false
         }}
       />
-      {empty && <span className="sigpad-hint" aria-hidden="true">Sign here</span>}
+      {empty && <span className="sigpad-hint" aria-hidden="true">Sign above the line</span>}
       <span className="sigpad-line" aria-hidden="true" />
       <button
         type="button"
@@ -106,7 +106,7 @@ export function SignaturePad({ onChange, label }: { onChange: (dataUrl: string |
           emit(null)
         }}
       >
-        <Eraser size={16} aria-hidden="true" />
+        <Eraser size={18} aria-hidden="true" />
         Clear
       </button>
     </div>

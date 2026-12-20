@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Minus, Plane, Plus } from 'lucide-react'
+import { Check, Minus, Plus, Question, X } from '@phosphor-icons/react'
+import type { Icon } from '@phosphor-icons/react'
 import { ApiError, cancelTimeOff, requestTimeOff, saveAvailability } from '../lib/api'
 import { useDb, useSession } from '../lib/store'
 import { dayKey, fmtDate, WEEKDAYS } from '../lib/time'
 import type { Availability } from '../lib/types'
-import { AppBar, Button, FieldError, Sheet, useToast } from '../components/ui'
+import { AppBar, Button, FieldError, Section, Sheet, useToast } from '../components/ui'
 
 
 const TONE = { pending: 'warn', approved: 'ok', declined: 'danger' } as const
 const LABEL = { pending: 'Waiting for approval', approved: 'Approved', declined: 'Declined' } as const
+const ICON: Record<keyof typeof TONE, Icon> = { pending: Question, approved: Check, declined: X }
 
 export function AvailabilityScreen() {
   const user = useSession()!
@@ -38,97 +40,101 @@ export function AvailabilityScreen() {
 
   return (
     <>
-      <AppBar title="Hours and time off" />
-      <main className={`page ${dirty ? 'has-dock' : ''}`}>
-        <div className="section">
-          <h2 className="section-title">Hours you want each week</h2>
-          <div className="panel stepper-panel">
-            <button className="icon-btn on-paper" aria-label="Fewer hours" onClick={() => setDraft({ ...draft, hoursWanted: Math.max(0, draft.hoursWanted - 1) })}>
+      <AppBar title="Hours and time off" back />
+      <main className={`page ${dirty ? 'with-dock' : ''}`}>
+        <Section title="Hours you want each week">
+          <div className="stepper pad">
+            <button className="icon-btn is-outlined" aria-label="Fewer hours" onClick={() => setDraft({ ...draft, hoursWanted: Math.max(0, draft.hoursWanted - 1) })}>
               <Minus size={22} />
             </button>
-            <label className="stepper">
+            <label className="stepper-value">
               <input
                 className="num"
                 inputMode="numeric"
                 value={draft.hoursWanted}
-                onChange={(e) => setDraft({ ...draft, hoursWanted: Number(e.target.value.replace(/\D/g, '')) || 0 })}
-                aria-label="Hours wanted per week"
+                onChange={(e) => setDraft({ ...draft, hoursWanted: Math.min(80, Number(e.target.value.replace(/\D/g, '')) || 0) })}
+                aria-label="Hours wanted each week"
               />
               <span>hours</span>
             </label>
-            <button className="icon-btn on-paper" aria-label="More hours" onClick={() => setDraft({ ...draft, hoursWanted: Math.min(80, draft.hoursWanted + 1) })}>
+            <button className="icon-btn is-outlined" aria-label="More hours" onClick={() => setDraft({ ...draft, hoursWanted: Math.min(80, draft.hoursWanted + 1) })}>
               <Plus size={22} />
             </button>
           </div>
-          <p className="hint pad-hint num">
-            You’re available for up to {Math.round(weeklyHours)} hours a week based on the days below.
+          <p className="hint pad num section-hint">
+            The days below leave room for up to {Math.round(weeklyHours)} hours a week.
           </p>
-        </div>
+        </Section>
 
-        <div className="section">
-          <h2 className="section-title">When you can work</h2>
-          <div className="panel">
+        <Section title="When you can work">
+          <div className="list">
             {draft.week.map((d, i) => (
-              <div className={`avail-row ${d.available ? '' : 'is-off'}`} key={i}>
+              <div className={`avail ${d.available ? '' : 'is-off'}`} key={i}>
                 <label className="avail-day">
+                  <span className="avail-name">{WEEKDAYS[i]}</span>
+                  {!d.available && <span className="avail-off">Not available</span>}
                   <input type="checkbox" className="switch" checked={d.available} onChange={(e) => setDay(i, { available: e.target.checked })} />
-                  <span>{WEEKDAYS[i]}</span>
                 </label>
-                {d.available ? (
+                {d.available && (
                   <div className="avail-times">
                     <input className="input num" type="time" value={d.from} onChange={(e) => setDay(i, { from: e.target.value })} aria-label={`${WEEKDAYS[i]} from`} />
                     <span aria-hidden="true">to</span>
                     <input className="input num" type="time" value={d.to} onChange={(e) => setDay(i, { to: e.target.value })} aria-label={`${WEEKDAYS[i]} to`} />
                   </div>
-                ) : (
-                  <span className="avail-off">Unavailable</span>
                 )}
               </div>
             ))}
           </div>
-          <FieldError id="avail-err">{error}</FieldError>
-        </div>
-
-        <div className="section">
-          <h2 className="section-title">
-            <span>Time off</span>
-            <Button variant="ghost" onClick={() => setSheet(true)}>
-              <Plus size={18} aria-hidden="true" /> Request time off
-            </Button>
-          </h2>
-          {timeOff.length === 0 ? (
-            <div className="panel">
-              <p className="prose">No time off requested. Ask at least two weeks ahead so the office can find cover.</p>
-            </div>
-          ) : (
-            <div className="panel">
-              {timeOff.map((t) => (
-                <div className="row" key={t.id}>
-                  <Plane size={20} aria-hidden="true" className="muted-icon" />
-                  <span className="row-body">
-                    <span className="row-title num">
-                      {fmtDate(t.start, { month: 'short', day: 'numeric' })}
-                      {dayKey(t.start) !== dayKey(t.end) && ` – ${fmtDate(t.end, { month: 'short', day: 'numeric' })}`}
-                    </span>
-                    <span className="row-meta">{t.reason || 'No reason given'}</span>
-                    <span className={`badge tone-${TONE[t.status]}`}>{LABEL[t.status]}</span>
-                  </span>
-                  {t.status === 'pending' && (
-                    <Button
-                      variant="ghost"
-                      onClick={async () => {
-                        await cancelTimeOff(t.id)
-                        toast('Time-off request cancelled')
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                  )}
-                </div>
-              ))}
+          {error && (
+            <div className="pad">
+              <FieldError id="avail-err">{error}</FieldError>
             </div>
           )}
-        </div>
+        </Section>
+
+        <Section title="Time off">
+          {timeOff.length === 0 ? (
+            <p className="prose muted">Nothing requested yet. Ask at least two weeks ahead so the office can find cover.</p>
+          ) : (
+            <div className="list">
+              {timeOff.map((t) => {
+                const I = ICON[t.status]
+                return (
+                  <div className="row" key={t.id}>
+                    <span className="row-body">
+                      <span className="row-title num">
+                        {fmtDate(t.start, { weekday: 'short', month: 'short', day: 'numeric' })}
+                        {dayKey(t.start) !== dayKey(t.end) && ` – ${fmtDate(t.end, { weekday: 'short', month: 'short', day: 'numeric' })}`}
+                      </span>
+                      {t.reason && <span className="row-sub">{t.reason}</span>}
+                      <span className={`status tone-${TONE[t.status]}`}>
+                        <I size={16} weight="bold" aria-hidden="true" />
+                        {LABEL[t.status]}
+                      </span>
+                    </span>
+                    {t.status === 'pending' && (
+                      <Button
+                        variant="text"
+                        size="sm"
+                        onClick={async () => {
+                          await cancelTimeOff(t.id)
+                          toast('Time-off request cancelled')
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          <div className="pad section-foot">
+            <Button variant="secondary" onClick={() => setSheet(true)}>
+              <Plus size={18} aria-hidden="true" /> Request time off
+            </Button>
+          </div>
+        </Section>
       </main>
       {dirty && (
         <div className="dock">
@@ -219,11 +225,11 @@ function TimeOffSheet({ open, onClose, userId }: { open: boolean; onClose: () =>
         </div>
       </div>
       <FieldError id="to-err">{error}</FieldError>
-      <div className="field" style={{ marginTop: '1rem' }}>
+      <div className="field sheet-field">
         <label className="label" htmlFor="to-reason">
-          Reason (optional)
+          Reason <span className="opt">(optional)</span>
         </label>
-        <textarea id="to-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Family trip" />
+        <textarea id="to-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Family trip to Dayton" />
       </div>
     </Sheet>
   )

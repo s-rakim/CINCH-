@@ -39,13 +39,13 @@ try {
     await page.getByLabel('Password', { exact: true }).fill('demo1234')
     await page.getByRole('button', { name: 'Sign in' }).click()
     await page.getByRole('button', { name: 'Skip' }).click()
-    await page.getByRole('heading', { name: 'Shifts' }).waitFor()
+    await page.getByRole('heading', { name: 'Schedule' }).waitFor()
   })
   await step('warns about the missed clock-out', async () => {
     expect(await page.getByText('You didn’t clock out of Rosa Delgado’s visit').isVisible(), 'banner missing')
   })
   await step('clocks in away from the address with a reason', async () => {
-    await page.locator('.shift-card', { hasText: 'Eleanor' }).first().click()
+    await page.locator('.visit', { hasText: 'Eleanor' }).first().click()
     await page.getByRole('button', { name: 'Clock in', exact: true }).click()
     await page.getByLabel('Reason for clocking in here').selectOption({ index: 1 })
     await page.getByRole('button', { name: 'Clock in now' }).click()
@@ -57,7 +57,7 @@ try {
     await page.getByText(/Mark 5 tasks done or not done/).waitFor()
   })
   await step('logs tasks, signs and clocks out', async () => {
-    const rows = page.locator('.co-section .panel button.row')
+    const rows = page.locator('.clockout button.row.task')
     for (let i = 0; i < (await rows.count()); i++) {
       await rows.nth(i).click()
       await page.getByRole('button', { name: 'Save task' }).click()
@@ -77,6 +77,13 @@ try {
     await page.getByRole('button', { name: 'Clock out' }).last().click()
     await page.getByText('Visit notes').waitFor()
     expect(await page.getByAltText('Client signature').isVisible(), 'signature not saved')
+  })
+  await step('moves between tabs with the bottom bar', async () => {
+    await page.goto(`${BASE}/#/shifts`)
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Clients/ }).click()
+    await page.getByRole('heading', { name: 'Clients' }).waitFor()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /More/ }).click()
+    await page.getByRole('link', { name: /Hours and time off/ }).waitFor()
   })
   await step('requests an open shift', async () => {
     await page.goto(`${BASE}/#/open-shifts`)
@@ -99,11 +106,12 @@ try {
     await page.getByRole('button', { name: 'Office admin' }).click()
     await page.getByRole('button', { name: 'Sign in' }).click()
     await page.getByRole('button', { name: 'Skip' }).click()
-    await page.getByRole('heading', { name: 'Shift management' }).waitFor()
+    await page.getByRole('heading', { name: 'Schedule' }).waitFor()
+    await page.getByRole('link', { name: 'Add shift' }).waitFor()
   })
   await step('assigns the requested open shift', async () => {
     await page.goto(`${BASE}/#/open-shifts`)
-    await page.locator('.joined-card', { hasText: '1 request' }).getByRole('button', { name: 'Assign' }).click()
+    await page.locator('.open-item[data-requests="1"]').getByRole('button', { name: 'Assign' }).click()
     await page.getByText(/Assigned to Maya/).waitFor()
   })
   await step('approves the time-off request', async () => {
@@ -117,7 +125,7 @@ try {
     await page.getByText('Choose a client.').waitFor()
     await page.getByLabel('Client', { exact: true }).selectOption({ label: 'Lindqvist, Grace' })
     await page.getByRole('button', { name: 'Post open shift' }).click()
-    await page.getByRole('heading', { name: 'Shift management' }).waitFor()
+    await page.getByRole('heading', { name: 'Schedule' }).waitFor()
   })
   await step('no uncaught errors', async () => expect(errors.length === 0, errors.join(' | ')))
   await browser.close()

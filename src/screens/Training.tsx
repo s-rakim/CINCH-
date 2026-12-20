@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Check, CheckCircle2, ChevronRight, Clock, GraduationCap, Info } from 'lucide-react'
+import { CaretRight, Check, CheckCircle, GraduationCap } from '@phosphor-icons/react'
 import { completeLesson } from '../lib/api'
 import { useDb, useNow, useSession } from '../lib/store'
 import { fmtDate } from '../lib/time'
 import type { TrainingModule } from '../lib/types'
-import { AppBar, Button, Empty, useToast } from '../components/ui'
+import { AppBar, Button, Empty, Section, useToast } from '../components/ui'
 
 export function Training() {
   const user = useSession()!
@@ -19,33 +19,32 @@ export function Training() {
   const todo = rows.filter((r) => !r.complete).sort((a, b) => (a.m.due ?? '9').localeCompare(b.m.due ?? '9'))
   const finished = rows.filter((r) => r.complete)
 
+  const admin = user.role === 'admin'
   return (
     <>
-      <AppBar title="Training" />
-      <main className="page">
+      <AppBar title="Training" back={admin || undefined} />
+      <main className={`page ${admin ? '' : 'with-nav'}`}>
         {todo.length > 0 ? (
-          <div className="section">
-            <h2 className="section-title">To finish</h2>
-            <div className="panel">
+          <Section title="To finish" aside={todo.length}>
+            <div className="list">
               {todo.map((r) => (
                 <TrainingRow key={r.m.id} {...r} now={now} />
               ))}
             </div>
-          </div>
+          </Section>
         ) : (
-          <Empty icon={<GraduationCap size={26} />} title="You’re all caught up">
-            New courses from your agency will show up here.
+          <Empty icon={GraduationCap} title="You’re all caught up">
+            New courses from your agency show up here.
           </Empty>
         )}
         {finished.length > 0 && (
-          <div className="section">
-            <h2 className="section-title">Completed</h2>
-            <div className="panel">
+          <Section title="Finished" aside={finished.length}>
+            <div className="list">
               {finished.map((r) => (
                 <TrainingRow key={r.m.id} {...r} now={now} />
               ))}
             </div>
-          </div>
+          </Section>
         )}
       </main>
     </>
@@ -54,33 +53,35 @@ export function Training() {
 
 function TrainingRow({ m, n, complete, now }: { m: TrainingModule; n: number; complete: boolean; now: number }) {
   const minutes = m.lessons.reduce((a, l) => a + l.minutes, 0)
-  const overdueSoon = m.due && new Date(m.due).getTime() - now < 7 * 86400000
+  const dueSoon = m.due && new Date(m.due).getTime() - now < 7 * 86400000
   return (
-    <Link className="row training-row" to={`/training/${m.id}`}>
+    <Link className="row course" to={`/training/${m.id}`}>
       <span className="row-body">
         <span className="row-title">{m.title}</span>
-        <span className="row-meta">{m.description}</span>
-        <span className="training-meta num">
-          {complete ? (
-            <span className="badge tone-ok">Completed</span>
-          ) : (
-            <>
-              <span className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={m.lessons.length} aria-valuenow={n} aria-label={`${n} of ${m.lessons.length} lessons done`}>
-                <span style={{ width: `${(n / m.lessons.length) * 100}%` }} />
-              </span>
-              <span>
-                {n}/{m.lessons.length} lessons
-              </span>
-              <span>
-                <Clock size={14} aria-hidden="true" /> {minutes} min
-              </span>
-              {m.due && <span className={overdueSoon ? 'due-soon' : ''}>Due {fmtDate(m.due, { month: 'short', day: 'numeric' })}</span>}
-            </>
-          )}
-        </span>
+        <span className="row-sub course-desc">{m.description}</span>
+        {complete ? (
+          <span className="status tone-ok">
+            <CheckCircle size={16} weight="fill" aria-hidden="true" />
+            Finished
+          </span>
+        ) : (
+          <span className="course-meta num">
+            <span className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={m.lessons.length} aria-valuenow={n} aria-label={`${n} of ${m.lessons.length} lessons done`}>
+              <span style={{ width: `${(n / m.lessons.length) * 100}%` }} />
+            </span>
+            <span>
+              {n} of {m.lessons.length} lessons, {minutes} min
+              {m.due && (
+                <>
+                  , <span className={dueSoon ? 'tone-warn due' : ''}>due {fmtDate(m.due, { month: 'short', day: 'numeric' })}</span>
+                </>
+              )}
+            </span>
+          </span>
+        )}
       </span>
       <span className="row-trail">
-        <ChevronRight size={20} aria-hidden="true" />
+        <CaretRight size={20} aria-hidden="true" />
       </span>
     </Link>
   )
@@ -101,7 +102,7 @@ export function TrainingModuleScreen() {
     return (
       <>
         <AppBar title="Training" back />
-        <Empty icon={<Info size={26} />} title="Course not found" action={<Link className="btn btn-primary" to="/training">See all training</Link>} />
+        <Empty icon={GraduationCap} title="Course not found" action={<Link className="btn btn-primary" to="/training">See all training</Link>} />
       </>
     )
   }
@@ -112,21 +113,23 @@ export function TrainingModuleScreen() {
   return (
     <>
       <AppBar title={mod.title} back="/training" />
-      <main className="page has-dock">
-        <ol className="lesson-steps" aria-label="Lessons">
+      <main className="page with-dock">
+        <ol className="lessons" aria-label="Lessons">
           {mod.lessons.map((l, j) => (
             <li key={l.id}>
-              <button className={`lesson-step ${j === i ? 'is-current' : ''} ${done.has(l.id) ? 'is-done' : ''}`} onClick={() => setI(j)} aria-current={j === i ? 'step' : undefined}>
-                <span className="lesson-dot num" aria-hidden="true">
-                  {done.has(l.id) ? <Check size={14} strokeWidth={3} /> : j + 1}
-                </span>
-                <span className="lesson-step-title">{l.title}</span>
+              <button
+                className={`lesson-tab ${j === i ? 'is-current' : ''} ${done.has(l.id) ? 'is-done' : ''}`}
+                onClick={() => setI(j)}
+                aria-current={j === i ? 'step' : undefined}
+                aria-label={`Lesson ${j + 1}, ${l.title}${done.has(l.id) ? ', finished' : ''}`}
+              >
+                <span className="lesson-bar" aria-hidden="true" />
               </button>
             </li>
           ))}
         </ol>
         <article className="lesson">
-          <p className="row-meta num">
+          <p className="lesson-meta num">
             Lesson {i + 1} of {mod.lessons.length}, about {lesson.minutes} min
           </p>
           <h2>{lesson.title}</h2>
@@ -134,8 +137,8 @@ export function TrainingModuleScreen() {
             <p key={k}>{p}</p>
           ))}
           {isDone && (
-            <p className="lesson-done">
-              <CheckCircle2 size={18} aria-hidden="true" /> You finished this lesson
+            <p className="status tone-ok lesson-done">
+              <Check size={16} weight="bold" aria-hidden="true" /> You finished this lesson
             </p>
           )}
         </article>
